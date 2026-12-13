@@ -15,7 +15,11 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,8 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
@@ -41,10 +43,13 @@ fun SetupScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    var secret by rememberSaveable { mutableStateOf("") }
+    val secretState = rememberTextFieldState()
+    val secret = secretState.text.toString()
     var name by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var revealed by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(secret) { error = null }
 
     fun scan() {
         val options = GmsBarcodeScannerOptions.Builder()
@@ -78,7 +83,21 @@ fun SetupScreen(
                     )
                 }
             }
-            Text("Konto einrichten", style = MaterialTheme.typography.headlineSmall)
+            Text("Willkommen", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                "Diese App erzeugt deinen Square-Enix-Einmalcode und schickt ihn an XIVLauncher, " +
+                    "damit du ihn nicht abtippen musst. So geht es los:",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Hint(
+                listOf(
+                    "1. Konto einrichten (hier)",
+                    "2. Den PC eintragen, auf dem XIVLauncher läuft",
+                    "3. In XIVLauncher die Authenticator-Option einschalten",
+                )
+            )
+            Spacer(Modifier.height(4.dp))
+            Text("Konto einrichten", style = MaterialTheme.typography.titleLarge)
             Text(
                 "Scanne den QR-Code, den Square Enix beim Einrichten des Software-Authenticators anzeigt, " +
                     "oder gib das Secret von Hand ein.",
@@ -88,17 +107,12 @@ fun SetupScreen(
 
             Spacer(Modifier.height(8.dp))
             Text("Oder von Hand", style = MaterialTheme.typography.titleSmall)
-            OutlinedTextField(
-                value = secret,
-                onValueChange = {
-                    secret = it
-                    error = null
-                },
+            OutlinedSecureTextField(
+                state = secretState,
                 label = { Text("Secret (Base32) oder otpauth-Link") },
-                singleLine = true,
                 isError = error != null,
                 supportingText = error?.let { { Text(it) } },
-                visualTransformation = if (revealed) VisualTransformation.None else PasswordVisualTransformation(),
+                textObfuscationMode = if (revealed) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Characters,

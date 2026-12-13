@@ -4,6 +4,8 @@
 
     <!-- Only plain TCP sockets to the targets the user entered; no other network use. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Only to tell "not in Wi-Fi / VPN" apart from other errors. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:name=".XlAuthApplication"
@@ -34,5 +36,17 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <receiver
+            android:name=".widget.SendWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/send_widget_info" />
+        </receiver>
     </application>
 </manifest>
