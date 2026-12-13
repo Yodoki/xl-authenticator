@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import de.yodoki.xlauthenticator.R
 import androidx.compose.ui.text.font.FontFamily
@@ -45,6 +46,7 @@ fun SetupScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val res = LocalResources.current
     val secretState = rememberTextFieldState()
     val secret = secretState.text.toString()
     var name by rememberSaveable { mutableStateOf("") }
@@ -64,7 +66,7 @@ fun SetupScreen(
                 error = onSubmit(raw, name)
             }
             .addOnFailureListener { e ->
-                error = context.getString(R.string.setup_scanner_unavailable, e.message.orEmpty())
+                error = res.getString(R.string.setup_scanner_unavailable, e.message.orEmpty())
             }
     }
 

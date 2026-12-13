@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import de.yodoki.xlauthenticator.R
@@ -109,7 +110,7 @@ fun StatusLine(status: TargetStatus, purpose: Purpose, modifier: Modifier = Modi
             Row(modifier, verticalAlignment = Alignment.Top) {
                 Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
                 Text(
-                    outcome.describe(LocalContext.current.resources, purpose),
+                    outcome.describe(LocalResources.current, purpose),
                     Modifier.padding(start = 8.dp),
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (outcome.isSuccess) color else Color.Unspecified,

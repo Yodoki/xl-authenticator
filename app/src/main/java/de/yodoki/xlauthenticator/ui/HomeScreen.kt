@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import de.yodoki.xlauthenticator.R
 import androidx.compose.ui.semantics.contentDescription
@@ -85,6 +86,7 @@ fun HomeScreen(
     val window = totp?.windowAt(now)
     val context = LocalContext.current
     val noCode = stringResource(R.string.home_no_code)
+    val codeCopied = stringResource(R.string.code_copied)
 
     BoxWithConstraints(modifier) {
         val wide = maxWidth > 600.dp && maxWidth > maxHeight
@@ -106,7 +108,7 @@ fun HomeScreen(
                             .fillMaxWidth()
                             .clickable(enabled = window != null) {
                                 copySensitive(context, "OTP", window!!.code)
-                                onMessage(context.getString(R.string.code_copied))
+                                onMessage(codeCopied)
                             }
                             .padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -242,7 +244,7 @@ private fun TargetResults(state: UiState, onAddTarget: () -> Unit, modifier: Mod
         if (outcomes.isNotEmpty() && outcomes.none { it.isSuccess }) {
             Spacer(Modifier.height(4.dp))
             Text(stringResource(R.string.home_check_title), style = MaterialTheme.typography.labelLarge)
-            val res = LocalContext.current.resources
+            val res = LocalResources.current
             Hint(
                 buildList {
                     add(res.getString(R.string.hint_option_enabled))
@@ -288,7 +290,7 @@ private fun ClockWarning(state: UiState, onRecheck: () -> Unit) {
     ) {
         Column(Modifier.padding(16.dp)) {
             Text(
-                formatOffset(context.resources, offset),
+                formatOffset(LocalResources.current, offset),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onErrorContainer,
             )

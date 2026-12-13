@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import de.yodoki.xlauthenticator.R
@@ -45,6 +46,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val secretCopied = stringResource(R.string.secret_copied)
     var confirmClose by rememberSaveable { mutableStateOf(false) }
     var showSecret by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -96,7 +98,7 @@ fun SettingsScreen(
                 val status = when {
                     s.clockCheckedAtMillis == 0L -> stringResource(R.string.settings_clock_not_checked)
                     ClockCheck.isSignificant(s.clockOffsetMillis) ->
-                        stringResource(R.string.settings_clock_compensated, formatOffset(context.resources, s.clockOffsetMillis))
+                        stringResource(R.string.settings_clock_compensated, formatOffset(LocalResources.current, s.clockOffsetMillis))
                     else -> stringResource(R.string.settings_clock_ok)
                 }
                 ClickRow(stringResource(R.string.settings_check_now), status, onRecheckClock)
@@ -173,7 +175,7 @@ fun SettingsScreen(
             confirmButton = {
                 TextButton(onClick = {
                     copySensitive(context, "Secret", secret)
-                    onMessage(context.getString(R.string.secret_copied))
+                    onMessage(secretCopied)
                     showSecret = false
                 }) { Text(stringResource(R.string.action_copy)) }
             },
