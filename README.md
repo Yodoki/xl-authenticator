@@ -1,16 +1,74 @@
-# xl_otpsend
+# XL Authenticator (Kotlin-Neubau)
 
-A new Flutter project.
+Android-App, die den Einmalcode (TOTP) für dein Square-Enix-Konto erzeugt und ihn per Knopfdruck an
+[XIVLauncher](https://github.com/goatcorp/FFXIVQuickLauncher) bzw.
+[XIVLauncher.Core](https://github.com/goatcorp/XIVLauncher.Core) schickt. Native Neuentwicklung in
+Kotlin mit Jetpack Compose und Material 3; die ursprüngliche Flutter-App von goaaats liegt in der Git-Historie.
 
-## Getting Started
+Am Launcher wird nichts verändert: Die App nutzt das vorhandene Protokoll
+`GET http://<host>:4646/ffxivlauncher/<6-stelliger Code>`.
 
-This project is a starting point for a Flutter application.
+## Funktionen
 
-A few resources to get you started if this is your first Flutter project:
+- TOTP nach RFC 6238 (SHA1, 6 Stellen, 30 s), immer direkt aus der Systemzeit berechnet. Läuft der Code
+  in weniger als 2 s ab, wartet die App auf den nächsten, damit kein abgelaufener Code beim Launcher ankommt.
+- Secret per QR-Code (Google Code Scanner, keine Kamera-Berechtigung nötig) oder von Hand (Base32 oder
+  `otpauth://`-Link).
+- Secret mit AES-256-GCM verschlüsselt, Schlüssel im Android Keystore. Kein Backup, keine Gerätemigration.
+- Beliebig viele Ziele (IPv4, IPv6, Hostname, Tailscale-/VPN-Adresse, optional eigener Port).
+  Gesendet wird an alle gleichzeitig, mit ca. 3 s Timeout und einer ehrlichen Rückmeldung pro Ziel:
+  zugestellt, Launcher wartet gerade nicht, keine Antwort, Hostname unbekannt …
+- Verbindungstest pro Ziel, ohne einen Code zu senden.
+- Automatisch senden beim Öffnen; optional danach schließen, aber nur wenn ein Launcher den Empfang bestätigt hat.
+  Langes Drücken aufs App-Symbol → „Einstellungen“ öffnet die App ohne zu senden.
+- Tippen auf den Code kopiert ihn (als sensibel markiert). Hell/Dunkel, Dynamic Color, Querformat.
 
-- [Lab: Write your first Flutter app](https://flutter.dev/docs/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://flutter.dev/docs/cookbook)
+## In XIVLauncher einrichten
 
-For help getting started with Flutter, view our
-[online documentation](https://flutter.dev/docs), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+1. In den Launcher-Einstellungen „Enable XL Authenticator app/OTP macro support“ aktivieren
+   (XIVLauncher.Core: „Use XL Authenticator/macros“).
+2. Windows fragt beim ersten Mal nach der Firewall: Zugriff im privaten Netzwerk erlauben.
+3. Der Launcher lauscht nur, solange das OTP-Fenster offen ist. Dann in der App auf „Senden“ tippen.
+
+### Später: cloud.deck / entfernte VM
+
+Auf der VM XIVLauncher.Core nutzen und Handy und VM in ein privates VPN bringen (z. B. Tailscale).
+In der App als Ziel die VPN-Adresse (`100.x.y.z`) oder den MagicDNS-Namen eintragen. Port 4646 bitte nicht
+öffentlich ins Internet freigeben: Das Protokoll ist unverschlüsselt und ohne Anmeldung.
+
+## Umstieg von der alten App
+
+Die neue App hat eine eigene App-ID (`de.yodoki.xlauthenticator`) und kann neben der alten installiert sein.
+Sie kann die Daten der alten App nicht lesen. Secret in der alten App sichern (Einstellungen → „Registered“
+kopiert es) und in der neuen App unter „Oder von Hand“ einfügen.
+
+## Bauen
+
+Voraussetzungen: JDK 17+, Android SDK (compileSdk 36).
+
+```
+./gradlew testDebugUnitTest assembleDebug
+```
+
+Die GitHub Action `.github/workflows/android.yml` baut bei jedem Push Debug- und Release-APK und lädt sie als
+Artefakt `xl-authenticator-apk` hoch. Für eine signierte Release-APK (damit Updates sich drüber installieren
+lassen) diese Repository-Secrets anlegen:
+
+| Secret | Inhalt |
+|---|---|
+| `XLA_KEYSTORE_BASE64` | Keystore-Datei, Base64-kodiert (`base64 -w0 release.jks`) |
+| `XLA_KEYSTORE_PASSWORD` | Passwort des Keystores |
+| `XLA_KEY_ALIAS` | Alias des Schlüssels |
+| `XLA_KEY_PASSWORD` | Passwort des Schlüssels |
+
+Ohne diese Secrets ist die Release-APK unsigniert; installiere dann die Debug-APK (`…-debug.apk`,
+App-ID mit Suffix `.debug`).
+
+## Stack
+
+Gradle 9.9 · Android Gradle Plugin 9.5 (eingebautes Kotlin) · Kotlin 2.4 · Java 17 ·
+compileSdk/targetSdk 36 · minSdk 26 · Compose BOM 2026.12 · Material 3.
+
+## Lizenz
+
+GPL-3.0, wie das ursprüngliche Projekt (siehe `LICENSE.md`).
