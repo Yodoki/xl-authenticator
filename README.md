@@ -61,8 +61,8 @@ lassen) diese Repository-Secrets anlegen:
 | `XLA_KEY_ALIAS` | Alias des Schlüssels |
 | `XLA_KEY_PASSWORD` | Passwort des Schlüssels |
 
-Ohne diese Secrets ist die Release-APK unsigniert; installiere dann die Debug-APK (`…-debug.apk`,
-App-ID mit Suffix `.debug`).
+Ohne diese Secrets wird keine Release-APK gebaut, denn Android installiert keine unsignierten APKs
+("App wurde nicht installiert"). Installiere dann die Debug-APK (`app-debug.apk`, App-ID mit Suffix `.debug`).
 
 ## Stack
 

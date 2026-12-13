@@ -35,7 +35,7 @@ jobs:
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
             echo "file=$RUNNER_TEMP/release.jks" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::No XLA_KEYSTORE_BASE64 secret set, release APK will be unsigned. Use the debug APK."
+            echo "::notice::No XLA_KEYSTORE_BASE64 secret set, skipping the release APK (Android refuses unsigned APKs). Use the debug APK."
           fi
 
       - name: Build APKs
@@ -46,8 +46,13 @@ jobs:
           XLA_KEY_ALIAS: ${{ secrets.XLA_KEY_ALIAS }}
           XLA_KEY_PASSWORD: ${{ secrets.XLA_KEY_PASSWORD }}
         run: |
-          if [ -z "$XLA_KEYSTORE_FILE" ]; then unset XLA_KEYSTORE_FILE; fi
-          ./gradlew assembleDebug assembleRelease lintDebug
+          # An unsigned release APK cannot be installed, so only build it when a key is available.
+          if [ -z "$XLA_KEYSTORE_FILE" ]; then
+            unset XLA_KEYSTORE_FILE
+            ./gradlew assembleDebug lintDebug
+          else
+            ./gradlew assembleDebug assembleRelease lintDebug
+          fi
 
       - uses: actions/upload-artifact@v5
         with:
