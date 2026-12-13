@@ -8,7 +8,14 @@ val releaseStoreFile: String? = System.getenv("XLA_KEYSTORE_FILE")
 
 android {
     namespace = "de.yodoki.xlauthenticator"
-    compileSdk = 36
+    // Current AndroidX/Compose releases require compiling against Android 17 (API 37.x).
+    // targetSdk stays at 36 for now, so Android 17's runtime changes (e.g. local network
+    // access restrictions) do not apply yet.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "de.yodoki.xlauthenticator"

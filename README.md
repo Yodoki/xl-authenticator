@@ -44,7 +44,7 @@ kopiert es) und in der neuen App unter „Oder von Hand“ einfügen.
 
 ## Bauen
 
-Voraussetzungen: JDK 17+, Android SDK (compileSdk 36).
+Voraussetzungen: JDK 17+, Android SDK (compileSdk 37.2).
 
 ```
 ./gradlew testDebugUnitTest assembleDebug
@@ -67,7 +67,7 @@ App-ID mit Suffix `.debug`).
 ## Stack
 
 Gradle 9.9 · Android Gradle Plugin 9.5 (eingebautes Kotlin) · Kotlin 2.4 · Java 17 ·
-compileSdk/targetSdk 36 · minSdk 26 · Compose BOM 2026.12 · Material 3.
+compileSdk 37.2 · targetSdk 36 · minSdk 26 · Compose BOM 2026.12 · Material 3.
 
 ## Lizenz
 
