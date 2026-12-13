@@ -29,6 +29,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import de.yodoki.xlauthenticator.R
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -62,7 +64,7 @@ fun SetupScreen(
                 error = onSubmit(raw, name)
             }
             .addOnFailureListener { e ->
-                error = "Scanner nicht verfügbar (${e.message}). Gib das Secret stattdessen von Hand ein."
+                error = context.getString(R.string.setup_scanner_unavailable, e.message.orEmpty())
             }
     }
 
@@ -76,40 +78,37 @@ fun SetupScreen(
             if (state.accountUnreadable) {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
                     Text(
-                        "Das gespeicherte Secret lässt sich nicht mehr entschlüsseln (z. B. nach einer " +
-                            "Gerätewiederherstellung). Bitte richte das Konto neu ein.",
+                        stringResource(R.string.setup_unreadable),
                         Modifier.padding(16.dp),
                         color = MaterialTheme.colorScheme.onErrorContainer,
                     )
                 }
             }
-            Text("Willkommen", style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(R.string.setup_welcome), style = MaterialTheme.typography.headlineSmall)
             Text(
-                "Diese App erzeugt deinen Square-Enix-Einmalcode und schickt ihn an XIVLauncher, " +
-                    "damit du ihn nicht abtippen musst. So geht es los:",
+                stringResource(R.string.setup_intro),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Hint(
                 listOf(
-                    "1. Konto einrichten (hier)",
-                    "2. Den PC eintragen, auf dem XIVLauncher läuft",
-                    "3. In XIVLauncher die Authenticator-Option einschalten",
+                    stringResource(R.string.setup_step_1),
+                    stringResource(R.string.setup_step_2),
+                    stringResource(R.string.setup_step_3),
                 )
             )
             Spacer(Modifier.height(4.dp))
-            Text("Konto einrichten", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.setup_title), style = MaterialTheme.typography.titleLarge)
             Text(
-                "Scanne den QR-Code, den Square Enix beim Einrichten des Software-Authenticators anzeigt, " +
-                    "oder gib das Secret von Hand ein.",
+                stringResource(R.string.setup_text),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Button(onClick = { scan() }, modifier = Modifier.fillMaxWidth()) { Text("QR-Code scannen") }
+            Button(onClick = { scan() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.setup_scan)) }
 
             Spacer(Modifier.height(8.dp))
-            Text("Oder von Hand", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.setup_manual), style = MaterialTheme.typography.titleSmall)
             OutlinedSecureTextField(
                 state = secretState,
-                label = { Text("Secret (Base32) oder otpauth-Link") },
+                label = { Text(stringResource(R.string.setup_secret_label)) },
                 isError = error != null,
                 supportingText = error?.let { { Text(it) } },
                 textObfuscationMode = if (revealed) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
@@ -120,7 +119,7 @@ fun SetupScreen(
                 ),
                 trailingIcon = {
                     androidx.compose.material3.TextButton(onClick = { revealed = !revealed }) {
-                        Text(if (revealed) "Verbergen" else "Zeigen")
+                        Text(stringResource(if (revealed) R.string.action_hide else R.string.action_show))
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
@@ -128,7 +127,7 @@ fun SetupScreen(
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("Kontoname (optional)") },
+                label = { Text(stringResource(R.string.setup_name_label)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -136,14 +135,13 @@ fun SetupScreen(
                 onClick = { error = onSubmit(secret, name) },
                 enabled = secret.isNotBlank(),
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Speichern") }
+            ) { Text(stringResource(R.string.action_save)) }
 
             Spacer(Modifier.height(8.dp))
             Hint(
                 listOf(
-                    "Umstieg von der alten XL-Authenticator-App: Dort in den Einstellungen auf „Registered“ tippen, " +
-                        "dann ist das Secret in der Zwischenablage und kann hier eingefügt werden.",
-                    "Das Secret wird verschlüsselt im Android Keystore gespeichert und nicht gesichert oder auf neue Geräte übertragen.",
+                    stringResource(R.string.setup_hint_migrate),
+                    stringResource(R.string.setup_hint_storage),
                 )
             )
         }

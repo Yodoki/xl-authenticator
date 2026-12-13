@@ -21,7 +21,7 @@ class XlAuthApplication : Application() {
         publishShortcuts()
     }
 
-    /** Long-press on the app icon → "Einstellungen": opens the app without auto-sending or auto-closing. */
+    /** Long-press on the app icon → "Settings": opens the app without auto-sending or auto-closing. */
     private fun publishShortcuts() {
         val intent = Intent(this, MainActivity::class.java)
             .setAction(MainActivity.ACTION_OPEN_SETTINGS)

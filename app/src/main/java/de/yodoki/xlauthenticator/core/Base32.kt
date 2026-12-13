@@ -9,16 +9,16 @@ object Base32 {
     fun normalize(input: String): String =
         input.filterNot { it.isWhitespace() || it == '-' }.trimEnd('=').uppercase()
 
-    /** @throws IllegalArgumentException if the input is empty or contains invalid characters. */
+    /** @throws InputException if the input is empty or contains invalid characters. */
     fun decode(input: String): ByteArray {
         val clean = normalize(input)
-        require(clean.isNotEmpty()) { "Secret ist leer" }
+        requireInput(clean.isNotEmpty()) { InputError.EmptySecret }
         val out = ByteArrayOutputStream(clean.length * 5 / 8)
         var buffer = 0
         var bits = 0
         for (c in clean) {
             val value = ALPHABET.indexOf(c)
-            require(value >= 0) { "Ungültiges Zeichen „$c“" }
+            requireInput(value >= 0) { InputError.InvalidSecretChar(c) }
             buffer = ((buffer shl 5) or value) and 0x1FFF
             bits += 5
             if (bits >= 8) {

@@ -35,6 +35,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import de.yodoki.xlauthenticator.R
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -67,14 +70,14 @@ fun TargetsScreen(
         item {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("So findet die App deinen Launcher", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.targets_help_title), style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.height(4.dp))
                     Hint(
                         listOf(
-                            "Im Heimnetz: die lokale IPv4-Adresse des PCs, z. B. 192.168.178.20 (Windows: ipconfig).",
-                            "Über VPN (z. B. Tailscale für eine cloud.deck-VM): die VPN-Adresse 100.x.y.z oder der MagicDNS-Name.",
-                            "Der Code geht immer an alle Ziele gleichzeitig. Der Port ist 4646, ein anderer lässt sich mit „:port“ angeben.",
-                            "„Testen“ klappt nur, solange in XIVLauncher das OTP-Fenster offen ist. Es wird dabei kein Code gesendet.",
+                            stringResource(R.string.targets_help_lan),
+                            stringResource(R.string.targets_help_vpn),
+                            stringResource(R.string.targets_help_all),
+                            stringResource(R.string.targets_help_test),
                         )
                     )
                 }
@@ -83,7 +86,7 @@ fun TargetsScreen(
         if (state.settings.targets.isEmpty()) {
             item(key = "empty") {
                 Text(
-                    "Noch keine Ziele. Tippe unten rechts auf „Ziel hinzufügen“.",
+                    stringResource(R.string.targets_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(8.dp),
                 )
@@ -104,21 +107,21 @@ fun TargetsScreen(
                             )
                         }
                         IconButton(onClick = { onEdit(target) }) {
-                            Icon(Icons.Default.Edit, contentDescription = "Bearbeiten")
+                            Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.action_edit))
                         }
                         IconButton(onClick = { deleting = target.id }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Löschen")
+                            Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.action_delete))
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedButton(onClick = { onProbe(target) }) { Text("Testen") }
+                        OutlinedButton(onClick = { onProbe(target) }) { Text(stringResource(R.string.action_test)) }
                         Spacer(Modifier.weight(1f))
                         if (targets.size > 1) {
                             IconButton(onClick = { onMove(target.id, -1) }, enabled = index > 0) {
-                                Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Nach oben")
+                                Icon(Icons.Default.KeyboardArrowUp, contentDescription = stringResource(R.string.action_move_up))
                             }
                             IconButton(onClick = { onMove(target.id, 1) }, enabled = index < targets.lastIndex) {
-                                Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Nach unten")
+                                Icon(Icons.Default.KeyboardArrowDown, contentDescription = stringResource(R.string.action_move_down))
                             }
                         }
                     }
@@ -147,15 +150,15 @@ fun TargetsScreen(
         val target = state.settings.targets.firstOrNull { it.id == id }
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("Ziel löschen?") },
-            text = { Text("„${target?.name?.ifBlank { target.host } ?: ""}“ wird entfernt.") },
+            title = { Text(stringResource(R.string.target_delete_title)) },
+            text = { Text(stringResource(R.string.target_delete_text, target?.name?.ifBlank { target.host } ?: "")) },
             confirmButton = {
                 TextButton(onClick = {
                     onDelete(id)
                     deleting = null
-                }) { Text("Löschen") }
+                }) { Text(stringResource(R.string.action_delete)) }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }
@@ -181,6 +184,7 @@ private fun TargetDialog(
         )
     }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
+    val res = LocalContext.current.resources
 
     fun trySave() {
         HostInput.parse(address).fold(
@@ -188,20 +192,20 @@ private fun TargetDialog(
                 val base = if (isNew) LauncherTarget(name = "", host = "") else initial
                 onSave(base.copy(name = name.trim(), host = parsed.host, port = parsed.port))
             },
-            onFailure = { error = it.message },
+            onFailure = { error = it.inputMessage(res) },
         )
     }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (isNew) "Ziel hinzufügen" else "Ziel bearbeiten") },
+        title = { Text(stringResource(if (isNew) R.string.target_add_title else R.string.target_edit_title)) },
         text = {
             Column(Modifier.widthIn(max = 480.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Name (optional)") },
-                    placeholder = { Text("Gaming-PC") },
+                    label = { Text(stringResource(R.string.target_name_label)) },
+                    placeholder = { Text(stringResource(R.string.target_name_placeholder)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth(),
@@ -212,12 +216,12 @@ private fun TargetDialog(
                         address = it
                         error = null
                     },
-                    label = { Text("IP-Adresse oder Hostname") },
+                    label = { Text(stringResource(R.string.target_address_label)) },
                     placeholder = { Text("192.168.178.20") },
                     singleLine = true,
                     isError = error != null,
                     supportingText = {
-                        Text(error ?: "Port 4646 ist voreingestellt, sonst z. B. „host:4647“.")
+                        Text(error ?: stringResource(R.string.target_address_help))
                     },
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Uri,
@@ -229,7 +233,7 @@ private fun TargetDialog(
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { trySave() }) { Text("Speichern") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
+        confirmButton = { TextButton(onClick = { trySave() }) { Text(stringResource(R.string.action_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }

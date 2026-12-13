@@ -25,5 +25,9 @@ class HostInputTest {
         assertTrue(HostInput.parse("my pc").isFailure)
         assertTrue(HostInput.parse("pc:99999").isFailure)
         assertTrue(HostInput.parse("pc_name").isFailure)
+        assertEquals(
+            InputError.InvalidIpv4,
+            (HostInput.parse("10.0.0.256").exceptionOrNull() as InputException).error,
+        )
     }
 }

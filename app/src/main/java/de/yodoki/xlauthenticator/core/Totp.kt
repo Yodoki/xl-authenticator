@@ -18,7 +18,7 @@ class Totp(
     }
 
     init {
-        require(key.isNotEmpty()) { "Secret ist leer" }
+        require(key.isNotEmpty()) { "Key is empty" }
         require(digits in 6..8)
         require(periodSeconds > 0)
     }

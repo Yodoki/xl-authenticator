@@ -3,6 +3,7 @@ package de.yodoki.xlauthenticator.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import de.yodoki.xlauthenticator.R
 import de.yodoki.xlauthenticator.XlAuthApplication
 import de.yodoki.xlauthenticator.core.AccountSetup
 import de.yodoki.xlauthenticator.core.LauncherTarget
@@ -25,12 +26,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Per-target state shown on the home and targets screens. */
-fun formatOffset(offsetMillis: Long): String {
-    val seconds = kotlin.math.abs(offsetMillis) / 1000.0
-    val direction = if (offsetMillis > 0) "nach" else "vor"
-    return "Handy-Uhr geht %.0f s %s".format(java.util.Locale.GERMANY, seconds, direction)
-}
-
 sealed interface TargetStatus {
     data object Idle : TargetStatus
     data object Working : TargetStatus
@@ -69,6 +64,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val settingsRepo = container.settingsRepository
     private val client = container.launcherClient
     private val otpService = container.otpService
+    private val res get() = getApplication<Application>().resources
     private var unlocked = false
     /** A send requested before unlocking (auto-send or widget tap) that runs after unlock. */
     private var pendingSend: Boolean? = null
@@ -160,9 +156,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _events.send(
                 UiEvent.Message(
                     when {
-                        offset == null -> "Zeitabgleich fehlgeschlagen. Keine Internetverbindung?"
-                        kotlin.math.abs(offset) < 1_000 -> "Uhrzeit stimmt"
-                        else -> "Abweichung: ${formatOffset(offset)}"
+                        offset == null -> res.getString(R.string.clock_check_failed)
+                        kotlin.math.abs(offset) < 1_000 -> res.getString(R.string.clock_ok)
+                        else -> res.getString(R.string.clock_deviation, formatOffset(res, offset))
                     }
                 )
             )
@@ -211,7 +207,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val parsed = try {
             OtpAuthUri.parse(input, fallbackName = name)
         } catch (e: IllegalArgumentException) {
-            return e.message ?: "Ungültige Eingabe"
+            return e.inputMessage(res)
         }
         val account = if (name.isNotBlank()) parsed.copy(accountName = name.trim()) else parsed
         val generator = Totp.fromBase32(account.secret)
@@ -222,9 +218,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 _state.update { it.copy(account = account, accountUnreadable = false, sendStatus = emptyMap()) }
                 _route.value = Route.Home
                 SendWidgetProvider.refresh(getApplication())
-                _events.send(UiEvent.Message("Konto gespeichert"))
+                _events.send(UiEvent.Message(res.getString(R.string.account_saved)))
             } catch (e: Exception) {
-                _events.send(UiEvent.Message("Speichern fehlgeschlagen: ${e.message}"))
+                _events.send(UiEvent.Message(res.getString(R.string.account_save_failed, e.message.orEmpty())))
             }
         }
         return null
@@ -263,7 +259,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             unlocked = true
             settingsRepo.setAppLock(value)
             SendWidgetProvider.refresh(getApplication())
-            _events.send(UiEvent.Message(if (value) "App-Sperre aktiviert" else "App-Sperre deaktiviert"))
+            _events.send(UiEvent.Message(res.getString(if (value) R.string.lock_enabled else R.string.lock_disabled)))
         }
     }
 

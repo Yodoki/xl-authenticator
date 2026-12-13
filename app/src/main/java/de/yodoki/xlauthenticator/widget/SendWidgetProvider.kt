@@ -12,6 +12,7 @@ import de.yodoki.xlauthenticator.R
 import de.yodoki.xlauthenticator.XlAuthApplication
 import de.yodoki.xlauthenticator.core.Totp
 import de.yodoki.xlauthenticator.core.summarize
+import de.yodoki.xlauthenticator.ui.summaryText
 import de.yodoki.xlauthenticator.data.AppSettings
 import de.yodoki.xlauthenticator.data.SecretStore
 import kotlinx.coroutines.CoroutineScope
@@ -68,7 +69,7 @@ class SendWidgetProvider : AppWidgetProvider() {
         renderAll(context, context.getString(R.string.widget_sending))
         val results = app.otpService.send(Totp.fromBase32(account.secret), settings.targets)
         val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date())
-        renderAll(context, "$time · ${summarize(settings.targets, results)}")
+        renderAll(context, "$time · ${summaryText(context, summarize(settings.targets, results))}")
     }
 
     private fun statusFor(context: Context, settings: AppSettings, hasAccount: Boolean = true): String = when {

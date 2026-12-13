@@ -22,7 +22,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = (System.getenv("XLA_VERSION_CODE") ?: "1").toInt()
-        versionName = "2.0.0"
+        versionName = "2.1.0"
     }
 
     signingConfigs {
@@ -49,9 +49,9 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            if (releaseStoreFile != null) {
-                signingConfig = signingConfigs.getByName("release")
-            }
+            // Without a private release key, release builds use the public repo key, like debug
+            // builds, so they still install and update. See README.
+            signingConfig = signingConfigs.getByName(if (releaseStoreFile != null) "release" else "debug")
         }
         debug {
             applicationIdSuffix = ".debug"
@@ -66,6 +66,11 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    androidResources {
+        // Lets users pick the app language in Android 13+ settings (English, German, Spanish).
+        generateLocaleConfig = true
     }
 
     packaging {

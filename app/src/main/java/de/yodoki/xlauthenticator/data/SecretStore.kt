@@ -60,7 +60,7 @@ class SecretStore(context: Context) {
         val ct = cipher.doFinal(json.toByteArray(Charsets.UTF_8))
         val blob = Base64.encodeToString(cipher.iv, Base64.NO_WRAP) + ":" +
             Base64.encodeToString(ct, Base64.NO_WRAP)
-        check(prefs.edit().putString(KEY_BLOB, blob).commit()) { "Secret konnte nicht gespeichert werden" }
+        check(prefs.edit().putString(KEY_BLOB, blob).commit()) { "Could not store the secret" }
     }
 
     suspend fun clear() = withContext(Dispatchers.IO) {
