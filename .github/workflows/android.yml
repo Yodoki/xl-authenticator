@@ -36,6 +36,9 @@ jobs:
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
             echo "file=$RUNNER_TEMP/release.jks" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "release" ]; then
+            echo "::error::Published releases must be signed with the private key. Set the XLA_* secrets."
+            exit 1
           else
             echo "::notice::No XLA_KEYSTORE_BASE64 secret set, the release APK is signed with the public repo key."
           fi

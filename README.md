@@ -84,6 +84,9 @@ old ones. To sign release builds with a private key instead, add these repositor
 
 Switching keys means uninstalling the app once (and setting up the secret again).
 
+Published GitHub releases are always signed with the private key: the workflow refuses to attach APKs
+to a release when the secrets are missing. The `-debug` APK always uses the public repo key.
+
 ## Stack
 
 Gradle 9.9 · Android Gradle Plugin 9.5 (built-in Kotlin) · Kotlin 2.4 · Java 17 ·
