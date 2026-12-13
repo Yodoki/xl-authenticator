@@ -16,6 +16,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -46,6 +48,7 @@ fun TargetsScreen(
     onEdit: (LauncherTarget?) -> Unit,
     onSave: (LauncherTarget) -> Unit,
     onDelete: (String) -> Unit,
+    onMove: (id: String, delta: Int) -> Unit,
     onProbe: (LauncherTarget) -> Unit,
     contentPadding: PaddingValues,
 ) {
@@ -78,7 +81,7 @@ fun TargetsScreen(
             }
         }
         if (state.settings.targets.isEmpty()) {
-            item {
+            item(key = "empty") {
                 Text(
                     "Noch keine Ziele. Tippe unten rechts auf „Ziel hinzufügen“.",
                     style = MaterialTheme.typography.bodyMedium,
@@ -86,7 +89,9 @@ fun TargetsScreen(
                 )
             }
         }
-        items(state.settings.targets, key = { it.id }) { target ->
+        val targets = state.settings.targets
+        items(targets, key = { it.id }) { target ->
+            val index = targets.indexOf(target)
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -107,6 +112,15 @@ fun TargetsScreen(
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         OutlinedButton(onClick = { onProbe(target) }) { Text("Testen") }
+                        Spacer(Modifier.weight(1f))
+                        if (targets.size > 1) {
+                            IconButton(onClick = { onMove(target.id, -1) }, enabled = index > 0) {
+                                Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Nach oben")
+                            }
+                            IconButton(onClick = { onMove(target.id, 1) }, enabled = index < targets.lastIndex) {
+                                Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Nach unten")
+                            }
+                        }
                     }
                     val status = state.probeStatus[target.id]
                     if (status != null) {

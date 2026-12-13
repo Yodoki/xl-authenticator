@@ -25,12 +25,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import de.yodoki.xlauthenticator.BuildConfigInfo
+import de.yodoki.xlauthenticator.core.ClockCheck
 
 @Composable
 fun SettingsScreen(
     state: UiState,
     onAutoSend: (Boolean) -> Unit,
     onCloseAfterSend: (Boolean) -> Unit,
+    onAppLock: (Boolean) -> Unit,
+    onCheckClock: (Boolean) -> Unit,
+    onRecheckClock: () -> Unit,
     onManageTargets: () -> Unit,
     onReplaceAccount: () -> Unit,
     onDeleteAccount: () -> Unit,
@@ -69,6 +73,32 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 4.dp),
             )
+
+            SectionTitle("Sicherheit")
+            SwitchRow(
+                title = "App-Sperre",
+                subtitle = "Code erst nach Fingerabdruck oder Geräte-PIN zeigen und senden. " +
+                    "Das Widget öffnet dann die App zum Entsperren.",
+                checked = s.appLock,
+                onChange = onAppLock,
+            )
+
+            SectionTitle("Uhrzeit")
+            SwitchRow(
+                title = "Uhrzeit prüfen",
+                subtitle = "Vergleicht die Handy-Uhr mit einem Zeitserver (connectivitycheck.gstatic.com) " +
+                    "und gleicht Abweichungen ab 5 s aus.",
+                checked = s.checkClock,
+                onChange = onCheckClock,
+            )
+            if (s.checkClock) {
+                val status = when {
+                    s.clockCheckedAtMillis == 0L -> "Noch nicht geprüft"
+                    ClockCheck.isSignificant(s.clockOffsetMillis) -> formatOffset(s.clockOffsetMillis) + ", wird ausgeglichen"
+                    else -> "Uhrzeit stimmt (Abweichung unter 5 s)"
+                }
+                ClickRow("Jetzt prüfen", status, onRecheckClock)
+            }
 
             SectionTitle("Ziele")
             ClickRow("Ziel-PCs verwalten", "${s.targets.size} eingetragen", onManageTargets)

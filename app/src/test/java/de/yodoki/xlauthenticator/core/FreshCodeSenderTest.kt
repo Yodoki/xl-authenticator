@@ -1,0 +1,59 @@
+package de.yodoki.xlauthenticator.core
+
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.net.InetAddress
+import java.net.ServerSocket
+import kotlin.concurrent.thread
+
+class FreshCodeSenderTest {
+    private val totp = Totp("12345678901234567890".toByteArray())
+
+    private fun recordingLauncher(paths: MutableList<String>): ServerSocket {
+        val server = ServerSocket(0, 5, InetAddress.getLoopbackAddress())
+        thread(isDaemon = true) {
+            runCatching {
+                while (true) server.accept().use { c ->
+                    val buf = ByteArray(1024)
+                    val n = c.getInputStream().read(buf)
+                    synchronized(paths) { paths += String(buf, 0, n).substringAfter("GET ").substringBefore(" ") }
+                    c.getOutputStream().write("HTTP/1.1 200 OK\n\n{\"app\":\"XIVLauncher\"}".toByteArray())
+                }
+            }
+        }
+        return server
+    }
+
+    @Test
+    fun waitsForNextWindowWhenCodeIsAboutToExpire() = runBlocking {
+        val paths = mutableListOf<String>()
+        recordingLauncher(paths).use { server ->
+            val target = LauncherTarget(name = "pc", host = "127.0.0.1", port = server.localPort)
+            // Pretend it is 1 s before the window ends; the fake clock moves with real time.
+            val now = System.currentTimeMillis()
+            val base = 1_111_111_109_000L
+            val clock = { base + (System.currentTimeMillis() - now) }
+            var waited = false
+            val results = FreshCodeSender(LauncherClient()).send(totp, listOf(target), clock) { if (it) waited = true }
+            assertTrue(waited)
+            assertTrue(results.getValue(target.id).isSuccess)
+            assertEquals("/ffxivlauncher/" + totp.codeAt(1_111_111_110_000L), paths.single())
+        }
+    }
+
+    @Test
+    fun summaryNamesDeliveredTargets() {
+        val a = LauncherTarget(name = "PC", host = "1.2.3.4")
+        val b = LauncherTarget(name = "", host = "deck")
+        assertEquals(
+            "Zugestellt: PC",
+            summarize(listOf(a, b), mapOf(a.id to SendOutcome.Delivered(null), b.id to SendOutcome.Timeout)),
+        )
+        assertEquals(
+            "Launcher wartet nicht. OTP-Fenster offen?",
+            summarize(listOf(a, b), mapOf(a.id to SendOutcome.PortClosed, b.id to SendOutcome.Timeout)),
+        )
+    }
+}

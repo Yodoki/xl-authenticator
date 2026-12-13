@@ -10,6 +10,10 @@ Am Launcher wird nichts verändert: Die App nutzt das vorhandene Protokoll
 
 ## Funktionen
 
+- Widget für den Startbildschirm: ein Tipp sendet den Code an alle Ziele, ohne die App zu öffnen.
+- Optionale App-Sperre per Fingerabdruck oder Geräte-PIN.
+- Uhrzeit-Prüfung gegen einen Zeitserver: Warnung und Ausgleich ab 5 s Abweichung.
+
 - TOTP nach RFC 6238 (SHA1, 6 Stellen, 30 s), immer direkt aus der Systemzeit berechnet. Läuft der Code
   in weniger als 2 s ab, wartet die App auf den nächsten, damit kein abgelaufener Code beim Launcher ankommt.
 - Secret per QR-Code (Google Code Scanner, keine Kamera-Berechtigung nötig) oder von Hand (Base32 oder
@@ -63,6 +67,9 @@ lassen) diese Repository-Secrets anlegen:
 
 Ohne diese Secrets wird keine Release-APK gebaut, denn Android installiert keine unsignierten APKs
 ("App wurde nicht installiert"). Installiere dann die Debug-APK (`app-debug.apk`, App-ID mit Suffix `.debug`).
+Sie wird mit dem festen Schlüssel `keystore/debug.keystore` aus dem Repo signiert, damit sich neue Builds über
+alte installieren lassen. Dieser Schlüssel ist öffentlich und schützt nichts; er sorgt nur für gleichbleibende
+Signaturen.
 
 ## Stack
 

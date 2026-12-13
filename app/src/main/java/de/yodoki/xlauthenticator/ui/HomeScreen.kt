@@ -47,18 +47,20 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import de.yodoki.xlauthenticator.core.SendOutcome
+import de.yodoki.xlauthenticator.core.ClockCheck
 import de.yodoki.xlauthenticator.core.Totp
+import de.yodoki.xlauthenticator.data.NetworkKind
 import kotlinx.coroutines.delay
 
 /** Wall-clock time, refreshed while the screen is visible. */
 @Composable
-private fun rememberNow(): Long {
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+private fun rememberNow(clock: () -> Long): Long {
+    var now by remember { mutableLongStateOf(clock()) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
-                now = System.currentTimeMillis()
+                now = clock()
                 delay(100)
             }
         }
@@ -70,12 +72,14 @@ private fun rememberNow(): Long {
 fun HomeScreen(
     state: UiState,
     totp: Totp?,
+    clock: () -> Long,
     onSend: () -> Unit,
+    onRecheckClock: () -> Unit,
     onAddTarget: () -> Unit,
     onMessage: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val now = rememberNow()
+    val now = rememberNow(clock)
     val window = totp?.windowAt(now)
     val context = LocalContext.current
 
@@ -88,6 +92,7 @@ fun HomeScreen(
                 Text(issuer, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (name.isNotEmpty()) Text(name, style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(16.dp))
+                ClockWarning(state, onRecheckClock)
                 ElevatedCard(
                     Modifier
                         .fillMaxWidth()
@@ -130,7 +135,12 @@ fun HomeScreen(
                 SendButton(state, onSend)
             }
         }
-        val resultPane = @Composable { m: Modifier -> TargetResults(state, onAddTarget, m) }
+        val resultPane = @Composable { m: Modifier ->
+            Column(m, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (!state.settings.firstDeliveryDone) FirstSteps(state, onAddTarget)
+                TargetResults(state, onAddTarget, Modifier.fillMaxWidth())
+            }
+        }
 
         if (wide) {
             Row(
@@ -188,18 +198,21 @@ private fun TargetResults(state: UiState, onAddTarget: () -> Unit, modifier: Mod
     val targets = state.settings.targets
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (targets.isEmpty()) {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
-                Column(Modifier.padding(16.dp)) {
-                    Text("Noch kein Ziel-PC eingetragen", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        "Trage die Adresse des PCs oder der VM ein, auf dem XIVLauncher läuft.",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedButton(onClick = onAddTarget) {
-                        Icon(Icons.Default.Add, contentDescription = null)
-                        Spacer(Modifier.size(8.dp))
-                        Text("Ziel hinzufügen")
+            // While the getting-started card is visible it already asks for a PC.
+            if (state.settings.firstDeliveryDone) {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text("Noch kein Ziel-PC eingetragen", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Trage die Adresse des PCs oder der VM ein, auf dem XIVLauncher läuft.",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(onClick = onAddTarget) {
+                            Icon(Icons.Default.Add, contentDescription = null)
+                            Spacer(Modifier.size(8.dp))
+                            Text("Ziel hinzufügen")
+                        }
                     }
                 }
             }
@@ -230,6 +243,14 @@ private fun TargetResults(state: UiState, onAddTarget: () -> Unit, modifier: Mod
                 buildList {
                     add("In XIVLauncher ist „XL Authenticator app/OTP macro support“ aktiviert (Core: „Use XL Authenticator/macros“).")
                     add("Das Fenster zur OTP-Eingabe ist gerade offen. Nur dann hört der Launcher auf Port 4646.")
+                    when (state.networkAtSend) {
+                        NetworkKind.MobileOnly -> add("Du bist gerade nur im Mobilfunknetz. Verbinde dich mit dem WLAN oder schalte das VPN ein.")
+                        NetworkKind.None -> add("Das Handy hat gerade keine Netzwerkverbindung.")
+                        else -> Unit
+                    }
+                    if (outcomes.any { it == SendOutcome.UnknownHost }) {
+                        add("Bei Tailscale-Namen: Ist Tailscale auf dem Handy verbunden und MagicDNS aktiv?")
+                    }
                     if (outcomes.any { it == SendOutcome.Timeout || it == SendOutcome.Unreachable }) {
                         add("Handy und PC sind im selben Netz, bzw. das VPN ist auf beiden verbunden.")
                         add("Die Windows-Firewall erlaubt XIVLauncher im privaten Netz.")
@@ -246,5 +267,76 @@ private fun TargetResults(state: UiState, onAddTarget: () -> Unit, modifier: Mod
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+    }
+}
+
+@Composable
+private fun ClockWarning(state: UiState, onRecheck: () -> Unit) {
+    val offset = state.settings.clockOffsetMillis
+    if (!state.settings.checkClock || !ClockCheck.isSignificant(offset)) return
+    val context = LocalContext.current
+    Card(
+        Modifier
+            .fillMaxWidth()
+            .widthIn(max = 480.dp)
+            .padding(bottom = 12.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                formatOffset(offset),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+            )
+            Text(
+                "Square Enix lehnt Codes einer falsch gehenden Uhr ab. Die App gleicht das aus, " +
+                    "besser ist aber „Uhrzeit automatisch einstellen“ in den Android-Einstellungen.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                OutlinedButton(onClick = {
+                    runCatching {
+                        context.startActivity(
+                            android.content.Intent(android.provider.Settings.ACTION_DATE_SETTINGS)
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
+                }) { Text("Uhrzeit-Einstellungen") }
+                OutlinedButton(onClick = onRecheck) { Text("Erneut prüfen") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FirstSteps(state: UiState, onAddTarget: () -> Unit) {
+    val hasTarget = state.settings.targets.isNotEmpty()
+    Card(
+        Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Erste Schritte", style = MaterialTheme.typography.titleMedium)
+            Step(done = state.account != null, text = "Konto eingerichtet")
+            Step(done = hasTarget, text = "PC eintragen, auf dem XIVLauncher läuft")
+            Step(
+                done = false,
+                text = "In XIVLauncher „Enable XL Authenticator app/OTP macro support“ einschalten " +
+                    "(Core: „Use XL Authenticator/macros“)",
+            )
+            Step(done = false, text = "Beim Login das OTP-Fenster offen lassen und hier auf Senden tippen")
+            if (!hasTarget) {
+                OutlinedButton(onClick = onAddTarget) { Text("PC eintragen") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Step(done: Boolean, text: String) {
+    Row(verticalAlignment = Alignment.Top) {
+        Text(if (done) "✓" else "○", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.widthIn(min = 20.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium)
     }
 }

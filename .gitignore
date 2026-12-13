@@ -10,3 +10,4 @@ build/
 .kotlin/
 *.jks
 *.keystore
+!keystore/debug.keystore

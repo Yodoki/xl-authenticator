@@ -3,4 +3,11 @@
     <string name="app_name">XL Authenticator</string>
     <string name="shortcut_settings">Einstellungen</string>
     <string name="shortcut_settings_long">Öffnen ohne zu senden</string>
+    <string name="widget_label">Code senden</string>
+    <string name="widget_description">Sendet den aktuellen Code mit einem Tipp an alle Launcher.</string>
+    <string name="widget_title">An XIVLauncher senden</string>
+    <string name="widget_ready">Tippen zum Senden</string>
+    <string name="widget_sending">Sende …</string>
+    <string name="widget_locked">Tippen, entsperren und senden</string>
+    <string name="widget_setup">Erst in der App einrichten</string>
 </resources>
