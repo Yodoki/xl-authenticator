@@ -88,6 +88,19 @@ class SettingsRepository(private val context: Context) {
         p[targetsKey] = encodeTargets(list)
     }
 
+    /** Replaces all targets and, where given, the behavior switches (used by transfer and backup import). */
+    suspend fun applyTransfer(
+        targets: List<LauncherTarget>,
+        autoSend: Boolean?,
+        closeAfterSend: Boolean?,
+        checkClock: Boolean?,
+    ) = context.dataStore.edit { p ->
+        p[targetsKey] = encodeTargets(targets)
+        autoSend?.let { p[autoSendKey] = it }
+        closeAfterSend?.let { p[closeKey] = it }
+        checkClock?.let { p[checkClockKey] = it }
+    }
+
     suspend fun deleteTarget(id: String) = context.dataStore.edit { p ->
         p[targetsKey] = encodeTargets(decodeTargets(p[targetsKey]).filterNot { it.id == id })
     }

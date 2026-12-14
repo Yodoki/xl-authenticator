@@ -48,6 +48,11 @@ class MainActivity : FragmentActivity() {
         handleIntent(intent, fresh = false)
     }
 
+    override fun onStart() {
+        super.onStart()
+        viewModel.onReturn()
+    }
+
     override fun onStop() {
         super.onStop()
         // Lock again when the app leaves the screen, but not for a rotation.

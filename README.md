@@ -28,7 +28,9 @@ are debuggable and signed with the public repo key, so do not keep a real secret
   expires within 2 s, the app waits for the next one so no stale code reaches the launcher.
 - Set up by QR code (Google code scanner, no camera permission needed) or by hand (Base32 or an
   `otpauth://` link).
-- The secret is encrypted with AES-256-GCM, with the key in the Android Keystore. No backup, no device transfer.
+- The secret is encrypted with AES-256-GCM, with the key in the Android Keystore. It is excluded from
+  Android's cloud backup and device transfer; move it yourself with the transfer QR code or a backup
+  file (see below).
 - Any number of targets (IPv4, IPv6, host name, Tailscale/VPN address, optional custom port), sorted
   as you like. The code goes to all of them at once, with a ~3 s timeout and an honest result per
   target: delivered, launcher not waiting, no answer, unknown host, …
@@ -49,6 +51,25 @@ are debuggable and signed with the public repo key, so do not keep a real secret
 Use XIVLauncher.Core on the VM and put phone and VM into a private VPN (e.g. Tailscale). Add the VPN
 address (`100.x.y.z`) or the MagicDNS name as a target. Please do not expose port 4646 to the
 internet: the protocol is unencrypted and unauthenticated.
+
+## Moving to a new phone
+
+Both ways carry the account, all target PCs and the behavior switches. The app lock is not carried
+over; turn it on again on the new phone.
+
+- **Transfer QR code (offline):** on the old phone open Settings → "Move to new phone" and confirm
+  with fingerprint or PIN. On the new phone open the app and tap "Scan code from old phone" on the
+  first screen. The QR code contains the secret in plain form (like the otpauth code Square Enix
+  shows), so it is shown in a secure window that is kept out of screenshots, and should only be
+  scanned by your own phone.
+- **Backup file:** Settings → "Create backup file" asks for a password (at least 8 characters) and
+  saves a file wherever you choose (Downloads, Google Drive, …). On the new phone tap "Import backup
+  file" on the first screen, or later in Settings. Importing replaces the account and targets.
+
+The backup file is JSON. The payload is encrypted with AES-256-GCM; the key is derived from the
+password with PBKDF2-HMAC-SHA256 (600,000 iterations, random 16-byte salt). Format, KDF, iteration
+count and salt are authenticated as associated data. Without the password the file cannot be
+restored, and there is no way to recover a forgotten password.
 
 ## Switching from the old app
 

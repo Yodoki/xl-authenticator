@@ -134,7 +134,7 @@
     <string name="setup_secret_label">Secret (Base32) or otpauth link</string>
     <string name="setup_name_label">Account name (optional)</string>
     <string name="setup_hint_migrate">Switching from the old XL Authenticator app: tap “Registered” in its settings, then the secret is on the clipboard and can be pasted here.</string>
-    <string name="setup_hint_storage">The secret is stored encrypted in the Android Keystore and is never backed up or moved to new devices.</string>
+    <string name="setup_hint_storage">The secret is stored encrypted in the Android Keystore and is not part of Android backups. To move to a new phone, use the transfer QR code or a backup file.</string>
     <string name="settings_behavior">Behavior</string>
     <string name="settings_auto_send">Send automatically on open</string>
     <string name="settings_auto_send_sub">The current code goes to all targets right away.</string>
@@ -172,5 +172,41 @@
     <plurals name="targets_count">
         <item quantity="one">%d added</item>
         <item quantity="other">%d added</item>
+    </plurals>
+    <string name="error_invalid_transfer">This transfer code or backup cannot be read.</string>
+    <string name="error_transfer_too_new">This transfer code or backup comes from a newer app version. Update the app first.</string>
+    <string name="error_not_a_backup">This file is not an XL Authenticator backup.</string>
+    <string name="error_wrong_password">Wrong password.</string>
+    <string name="setup_transfer_title">New phone?</string>
+    <string name="setup_transfer_text">Take over account and target PCs from your old phone: on the old phone open Settings → “Move to new phone” and scan the code, or import a backup file.</string>
+    <string name="setup_transfer_scan">Scan code from old phone</string>
+    <string name="setup_transfer_backup">Import backup file</string>
+    <string name="settings_transfer">Moving to a new phone</string>
+    <string name="settings_transfer_qr">Move to new phone</string>
+    <string name="settings_transfer_qr_sub">Shows a QR code with account and targets for the new phone</string>
+    <string name="settings_backup_export">Create backup file</string>
+    <string name="settings_backup_export_sub">Saves account and targets encrypted with a password</string>
+    <string name="settings_backup_import">Import backup file</string>
+    <string name="settings_backup_import_sub">Replaces account and targets with the backup</string>
+    <string name="transfer_qr_title">Move to new phone</string>
+    <string name="transfer_qr_steps">On the new phone, install XL Authenticator, open it and tap “Scan code from old phone”.</string>
+    <string name="transfer_qr_warning">This code contains your secret. Only show it to your own new phone, and don\'t take a photo of it.</string>
+    <string name="transfer_replaces_warning">This replaces the account and all target PCs on this phone.</string>
+    <string name="backup_export_title">Create backup file</string>
+    <string name="backup_export_text">The file is encrypted with this password. Without the password the backup cannot be restored, so keep it safe.</string>
+    <string name="backup_password_label">Password</string>
+    <string name="backup_password_repeat">Repeat password</string>
+    <string name="backup_password_min">At least %1$d characters</string>
+    <string name="backup_password_mismatch">The passwords do not match</string>
+    <string name="backup_export_choose_file">Choose file</string>
+    <string name="backup_working">Encrypting backup…</string>
+    <string name="backup_saved">Backup saved</string>
+    <string name="backup_save_failed">The backup could not be saved</string>
+    <string name="backup_import_title">Import backup</string>
+    <string name="backup_import_text">Enter the password you chose when you created the backup.</string>
+    <string name="backup_import_action">Import</string>
+    <plurals name="transfer_imported">
+        <item quantity="one">Account and %d target taken over</item>
+        <item quantity="other">Account and %d targets taken over</item>
     </plurals>
 </resources>

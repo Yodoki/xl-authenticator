@@ -169,12 +169,29 @@ fun AppRoot(
                 onDeleteAccount = viewModel::deleteAccount,
                 onMessage = viewModel::message,
                 onConfirmIdentity = onConfirmIdentity,
+                transferQr = viewModel::transferQr,
+                onExportBackup = viewModel::exportBackup,
+                onOpenBackup = viewModel::openBackup,
+                onExternal = { if (it) viewModel.beginExternal() else viewModel.endExternal() },
                 modifier = contentModifier,
             )
             Route.Setup -> SetupScreen(
                 state = state,
                 onSubmit = { input, name -> viewModel.setupAccount(input, name) },
+                onOpenBackup = viewModel::openBackup,
+                onExternal = { if (it) viewModel.beginExternal() else viewModel.endExternal() },
                 modifier = contentModifier,
+            )
+        }
+    }
+
+    state.backupImport?.let { import ->
+        if (!state.locked) {
+            BackupImportDialog(
+                state = import,
+                replacesAccount = state.account != null,
+                onConfirm = viewModel::unlockBackup,
+                onDismiss = viewModel::cancelBackupImport,
             )
         }
     }

@@ -131,7 +131,7 @@
     <string name="setup_secret_label">Secret (Base32) oder otpauth-Link</string>
     <string name="setup_name_label">Kontoname (optional)</string>
     <string name="setup_hint_migrate">Umstieg von der alten XL-Authenticator-App: Dort in den Einstellungen auf „Registered“ tippen, dann ist das Secret in der Zwischenablage und kann hier eingefügt werden.</string>
-    <string name="setup_hint_storage">Das Secret wird verschlüsselt im Android Keystore gespeichert und nicht gesichert oder auf neue Geräte übertragen.</string>
+    <string name="setup_hint_storage">Das Secret wird verschlüsselt im Android Keystore gespeichert und ist nicht Teil von Android-Backups. Für ein neues Handy nutze den Übertragungs-QR-Code oder eine Backup-Datei.</string>
     <string name="settings_behavior">Verhalten</string>
     <string name="settings_auto_send">Beim Öffnen automatisch senden</string>
     <string name="settings_auto_send_sub">Der aktuelle Code geht sofort an alle Ziele.</string>
@@ -169,5 +169,41 @@
     <plurals name="targets_count">
         <item quantity="one">%d eingetragen</item>
         <item quantity="other">%d eingetragen</item>
+    </plurals>
+    <string name="error_invalid_transfer">Dieser Übertragungscode oder dieses Backup kann nicht gelesen werden.</string>
+    <string name="error_transfer_too_new">Dieser Übertragungscode oder dieses Backup stammt von einer neueren App-Version. Bitte erst die App aktualisieren.</string>
+    <string name="error_not_a_backup">Diese Datei ist kein XL-Authenticator-Backup.</string>
+    <string name="error_wrong_password">Falsches Passwort.</string>
+    <string name="setup_transfer_title">Neues Handy?</string>
+    <string name="setup_transfer_text">Übernimm Konto und Ziel-PCs vom alten Handy: Öffne dort Einstellungen → „Auf neues Handy übertragen“ und scanne den Code, oder importiere eine Backup-Datei.</string>
+    <string name="setup_transfer_scan">Code vom alten Handy scannen</string>
+    <string name="setup_transfer_backup">Backup-Datei importieren</string>
+    <string name="settings_transfer">Handywechsel</string>
+    <string name="settings_transfer_qr">Auf neues Handy übertragen</string>
+    <string name="settings_transfer_qr_sub">Zeigt einen QR-Code mit Konto und Zielen für das neue Handy</string>
+    <string name="settings_backup_export">Backup-Datei erstellen</string>
+    <string name="settings_backup_export_sub">Speichert Konto und Ziele mit Passwort verschlüsselt</string>
+    <string name="settings_backup_import">Backup-Datei importieren</string>
+    <string name="settings_backup_import_sub">Ersetzt Konto und Ziele durch das Backup</string>
+    <string name="transfer_qr_title">Auf neues Handy übertragen</string>
+    <string name="transfer_qr_steps">Installiere XL Authenticator auf dem neuen Handy, öffne die App und tippe auf „Code vom alten Handy scannen“.</string>
+    <string name="transfer_qr_warning">Dieser Code enthält dein Secret. Zeig ihn nur deinem eigenen neuen Handy und fotografiere ihn nicht ab.</string>
+    <string name="transfer_replaces_warning">Das ersetzt das Konto und alle Ziel-PCs auf diesem Handy.</string>
+    <string name="backup_export_title">Backup-Datei erstellen</string>
+    <string name="backup_export_text">Die Datei wird mit diesem Passwort verschlüsselt. Ohne das Passwort lässt sich das Backup nicht wiederherstellen, also gut aufbewahren.</string>
+    <string name="backup_password_label">Passwort</string>
+    <string name="backup_password_repeat">Passwort wiederholen</string>
+    <string name="backup_password_min">Mindestens %1$d Zeichen</string>
+    <string name="backup_password_mismatch">Die Passwörter stimmen nicht überein</string>
+    <string name="backup_export_choose_file">Datei wählen</string>
+    <string name="backup_working">Backup wird verschlüsselt…</string>
+    <string name="backup_saved">Backup gespeichert</string>
+    <string name="backup_save_failed">Das Backup konnte nicht gespeichert werden</string>
+    <string name="backup_import_title">Backup importieren</string>
+    <string name="backup_import_text">Gib das Passwort ein, das du beim Erstellen des Backups gewählt hast.</string>
+    <string name="backup_import_action">Importieren</string>
+    <plurals name="transfer_imported">
+        <item quantity="one">Konto und %d Ziel übernommen</item>
+        <item quantity="other">Konto und %d Ziele übernommen</item>
     </plurals>
 </resources>

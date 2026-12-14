@@ -1,5 +1,8 @@
 package de.yodoki.xlauthenticator.ui
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +18,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.text.input.TextObfuscationMode
@@ -43,6 +47,9 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 fun SetupScreen(
     state: UiState,
     onSubmit: (input: String, name: String) -> String?,
+    onOpenBackup: (Uri) -> Unit,
+    /** true before opening the scanner or file picker, false when it returned. */
+    onExternal: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -55,19 +62,28 @@ fun SetupScreen(
 
     LaunchedEffect(secret) { error = null }
 
+    val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        onExternal(false)
+        if (uri != null) onOpenBackup(uri)
+    }
+
     fun scan() {
         val options = GmsBarcodeScannerOptions.Builder()
             .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
             .enableAutoZoom()
             .build()
+        onExternal(true)
         GmsBarcodeScanning.getClient(context, options).startScan()
             .addOnSuccessListener { barcode ->
+                onExternal(false)
                 val raw = barcode.rawValue.orEmpty()
                 error = onSubmit(raw, name)
             }
             .addOnFailureListener { e ->
+                onExternal(false)
                 error = res.getString(R.string.setup_scanner_unavailable, e.message.orEmpty())
             }
+            .addOnCanceledListener { onExternal(false) }
     }
 
     Column(
@@ -98,6 +114,31 @@ fun SetupScreen(
                     stringResource(R.string.setup_step_3),
                 )
             )
+            // A new phone has no settings screen yet, so moving from the old phone starts here.
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        stringResource(R.string.setup_transfer_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                    Text(
+                        stringResource(R.string.setup_transfer_text),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                    FilledTonalButton(onClick = { scan() }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.setup_transfer_scan))
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            onExternal(true)
+                            openBackup.launch(arrayOf("*/*"))
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(stringResource(R.string.setup_transfer_backup)) }
+                }
+            }
             Spacer(Modifier.height(4.dp))
             Text(stringResource(R.string.setup_title), style = MaterialTheme.typography.titleLarge)
             Text(
