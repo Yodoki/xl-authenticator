@@ -73,6 +73,10 @@ fun InputError.message(res: Resources): String = when (this) {
     InputError.InvalidIpv6 -> res.getString(R.string.error_invalid_ipv6)
     InputError.InvalidIpv4 -> res.getString(R.string.error_invalid_ipv4)
     InputError.InvalidHostname -> res.getString(R.string.error_invalid_hostname)
+    InputError.InvalidTransfer -> res.getString(R.string.error_invalid_transfer)
+    InputError.TransferTooNew -> res.getString(R.string.error_transfer_too_new)
+    InputError.NotABackup -> res.getString(R.string.error_not_a_backup)
+    InputError.WrongPassword -> res.getString(R.string.error_wrong_password)
 }
 
 /** Localized message for a failure from core input parsing. */

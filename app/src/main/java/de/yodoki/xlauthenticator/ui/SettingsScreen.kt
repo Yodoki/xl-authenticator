@@ -1,5 +1,8 @@
 package de.yodoki.xlauthenticator.ui
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -47,6 +51,12 @@ fun SettingsScreen(
     onMessage: (String) -> Unit,
     /** Asks for the device unlock (if one is set up), then runs the callback. */
     onConfirmIdentity: (onConfirmed: () -> Unit) -> Unit,
+    /** Content of the transfer QR code, or null without an account. */
+    transferQr: () -> String?,
+    onExportBackup: (Uri, CharArray) -> Unit,
+    onOpenBackup: (Uri) -> Unit,
+    /** true before opening a file picker, false when it returned. */
+    onExternal: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -54,6 +64,21 @@ fun SettingsScreen(
     var confirmClose by rememberSaveable { mutableStateOf(false) }
     var showSecret by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    // Not saveable on purpose: the QR code and the password must not end up in the saved state.
+    var qrContent by remember { mutableStateOf<String?>(null) }
+    var askExportPassword by remember { mutableStateOf(false) }
+    var exportPassword by remember { mutableStateOf<CharArray?>(null) }
+
+    val createBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        onExternal(false)
+        val password = exportPassword
+        exportPassword = null
+        if (uri != null && password != null) onExportBackup(uri, password) else password?.fill('\u0000')
+    }
+    val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        onExternal(false)
+        if (uri != null) onOpenBackup(uri)
+    }
     val s = state.settings
 
     Column(
@@ -132,6 +157,20 @@ fun SettingsScreen(
                 ClickRow(stringResource(R.string.settings_remove_account), stringResource(R.string.settings_remove_account_sub)) { confirmDelete = true }
             }
 
+            SectionTitle(stringResource(R.string.settings_transfer))
+            if (account != null) {
+                ClickRow(stringResource(R.string.settings_transfer_qr), stringResource(R.string.settings_transfer_qr_sub)) {
+                    onConfirmIdentity { qrContent = transferQr() }
+                }
+                ClickRow(stringResource(R.string.settings_backup_export), stringResource(R.string.settings_backup_export_sub)) {
+                    onConfirmIdentity { askExportPassword = true }
+                }
+            }
+            ClickRow(stringResource(R.string.settings_backup_import), stringResource(R.string.settings_backup_import_sub)) {
+                onExternal(true)
+                openBackup.launch(arrayOf("*/*"))
+            }
+
             SectionTitle(stringResource(R.string.settings_about))
             Text(
                 stringResource(R.string.settings_about_text, BuildConfigInfo.versionName(context)),
@@ -188,6 +227,22 @@ fun SettingsScreen(
                 }) { Text(stringResource(R.string.action_copy)) }
             },
             dismissButton = { TextButton(onClick = { showSecret = false }) { Text(stringResource(R.string.action_close)) } },
+        )
+    }
+
+    qrContent?.let { content ->
+        TransferQrDialog(content, onDismiss = { qrContent = null })
+    }
+
+    if (askExportPassword) {
+        BackupExportDialog(
+            onConfirm = { password ->
+                askExportPassword = false
+                exportPassword = password
+                onExternal(true)
+                createBackup.launch(backupFileName())
+            },
+            onDismiss = { askExportPassword = false },
         )
     }
 

@@ -131,7 +131,7 @@
     <string name="setup_secret_label">Secreto (Base32) o enlace otpauth</string>
     <string name="setup_name_label">Nombre de la cuenta (opcional)</string>
     <string name="setup_hint_migrate">Si vienes de la antigua app XL Authenticator: toca «Registered» en sus ajustes; el secreto quedará en el portapapeles y podrás pegarlo aquí.</string>
-    <string name="setup_hint_storage">El secreto se guarda cifrado en el Android Keystore y nunca se copia ni se transfiere a otros dispositivos.</string>
+    <string name="setup_hint_storage">El secreto se guarda cifrado en el Android Keystore y no forma parte de las copias de seguridad de Android. Para pasar a un móvil nuevo, usa el código QR de transferencia o un archivo de copia de seguridad.</string>
     <string name="settings_behavior">Comportamiento</string>
     <string name="settings_auto_send">Enviar automáticamente al abrir</string>
     <string name="settings_auto_send_sub">El código actual se envía de inmediato a todos los destinos.</string>
@@ -170,5 +170,42 @@
         <item quantity="one">%d añadido</item>
         <item quantity="many">%d añadidos</item>
         <item quantity="other">%d añadidos</item>
+    </plurals>
+    <string name="error_invalid_transfer">No se puede leer este código de transferencia o esta copia de seguridad.</string>
+    <string name="error_transfer_too_new">Este código de transferencia o esta copia de seguridad es de una versión más nueva de la app. Actualiza la app primero.</string>
+    <string name="error_not_a_backup">Este archivo no es una copia de seguridad de XL Authenticator.</string>
+    <string name="error_wrong_password">Contraseña incorrecta.</string>
+    <string name="setup_transfer_title">¿Móvil nuevo?</string>
+    <string name="setup_transfer_text">Pasa la cuenta y los PC de destino desde tu móvil antiguo: en el antiguo abre Ajustes → «Pasar a un móvil nuevo» y escanea el código, o importa un archivo de copia de seguridad.</string>
+    <string name="setup_transfer_scan">Escanear código del móvil antiguo</string>
+    <string name="setup_transfer_backup">Importar copia de seguridad</string>
+    <string name="settings_transfer">Cambio de móvil</string>
+    <string name="settings_transfer_qr">Pasar a un móvil nuevo</string>
+    <string name="settings_transfer_qr_sub">Muestra un código QR con la cuenta y los destinos para el móvil nuevo</string>
+    <string name="settings_backup_export">Crear copia de seguridad</string>
+    <string name="settings_backup_export_sub">Guarda la cuenta y los destinos cifrados con una contraseña</string>
+    <string name="settings_backup_import">Importar copia de seguridad</string>
+    <string name="settings_backup_import_sub">Sustituye la cuenta y los destinos por la copia de seguridad</string>
+    <string name="transfer_qr_title">Pasar a un móvil nuevo</string>
+    <string name="transfer_qr_steps">En el móvil nuevo, instala XL Authenticator, ábrelo y toca «Escanear código del móvil antiguo».</string>
+    <string name="transfer_qr_warning">Este código contiene tu secreto. Muéstralo solo a tu propio móvil nuevo y no le hagas fotos.</string>
+    <string name="transfer_replaces_warning">Esto sustituye la cuenta y todos los PC de destino de este móvil.</string>
+    <string name="backup_export_title">Crear copia de seguridad</string>
+    <string name="backup_export_text">El archivo se cifra con esta contraseña. Sin ella no se puede restaurar la copia, así que guárdala bien.</string>
+    <string name="backup_password_label">Contraseña</string>
+    <string name="backup_password_repeat">Repetir contraseña</string>
+    <string name="backup_password_min">Al menos %1$d caracteres</string>
+    <string name="backup_password_mismatch">Las contraseñas no coinciden</string>
+    <string name="backup_export_choose_file">Elegir archivo</string>
+    <string name="backup_working">Cifrando copia de seguridad…</string>
+    <string name="backup_saved">Copia de seguridad guardada</string>
+    <string name="backup_save_failed">No se pudo guardar la copia de seguridad</string>
+    <string name="backup_import_title">Importar copia de seguridad</string>
+    <string name="backup_import_text">Introduce la contraseña que elegiste al crear la copia de seguridad.</string>
+    <string name="backup_import_action">Importar</string>
+    <plurals name="transfer_imported">
+        <item quantity="one">Cuenta y %d destino transferidos</item>
+        <item quantity="many">Cuenta y %d destinos transferidos</item>
+        <item quantity="other">Cuenta y %d destinos transferidos</item>
     </plurals>
 </resources>

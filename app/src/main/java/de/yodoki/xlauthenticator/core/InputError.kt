@@ -16,6 +16,14 @@ sealed interface InputError {
     data object InvalidIpv6 : InputError
     data object InvalidIpv4 : InputError
     data object InvalidHostname : InputError
+    /** A transfer QR code or backup that cannot be read. */
+    data object InvalidTransfer : InputError
+    /** A transfer QR code or backup from a newer app version. */
+    data object TransferTooNew : InputError
+    /** The chosen file is not an XL Authenticator backup. */
+    data object NotABackup : InputError
+    /** The backup password is wrong (or the file was changed). */
+    data object WrongPassword : InputError
 }
 
 class InputException(val error: InputError) : IllegalArgumentException(error.toString())

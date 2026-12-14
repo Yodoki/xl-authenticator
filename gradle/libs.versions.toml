@@ -12,6 +12,8 @@ codeScanner = "16.1.0"
 biometric = "1.4.0"
 fragment = "1.9.1"
 junit = "4.13.2"
+zxing = "3.5.4"
+orgJson = "20260814"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -31,6 +33,9 @@ play-services-code-scanner = { module = "com.google.android.gms:play-services-co
 androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
 androidx-fragment-ktx = { module = "androidx.fragment:fragment-ktx", version.ref = "fragment" }
 junit = { module = "junit:junit", version.ref = "junit" }
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
+# Real org.json for JVM unit tests; android.jar only has stubs.
+org-json = { module = "org.json:json", version.ref = "orgJson" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
