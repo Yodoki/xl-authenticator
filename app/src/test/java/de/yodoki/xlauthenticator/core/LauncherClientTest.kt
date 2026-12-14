@@ -77,6 +77,11 @@ class LauncherClientTest {
     }
 
     @Test
+    fun emptyAnswerIsNoResponse() {
+        assertEquals(SendOutcome.NoResponse, LauncherClient.parseResponse(""))
+    }
+
+    @Test
     fun foreignServiceIsDetected() {
         assertEquals(SendOutcome.NotXivLauncher, LauncherClient.parseResponse("HTTP/1.0 404 Not Found\r\n\r\n"))
     }

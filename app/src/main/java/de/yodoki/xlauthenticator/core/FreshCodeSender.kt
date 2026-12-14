@@ -27,13 +27,20 @@ class FreshCodeSender(
     }
 }
 
-/** One short line describing a whole send, e.g. for the widget. */
-fun summarize(targets: List<LauncherTarget>, results: Map<String, SendOutcome>): String {
+/** Overall result of one send, e.g. for the widget's status line. */
+sealed interface SendSummary {
+    data class Delivered(val targetNames: List<String>) : SendSummary
+    data object LauncherNotWaiting : SendSummary
+    data object HostNotFound : SendSummary
+    data object NothingReachable : SendSummary
+}
+
+fun summarize(targets: List<LauncherTarget>, results: Map<String, SendOutcome>): SendSummary {
     val delivered = targets.filter { results[it.id]?.isSuccess == true }
     return when {
-        delivered.isNotEmpty() -> "Zugestellt: " + delivered.joinToString(", ") { it.name.ifBlank { it.host } }
-        results.values.any { it == SendOutcome.PortClosed } -> "Launcher wartet nicht. OTP-Fenster offen?"
-        results.values.any { it == SendOutcome.UnknownHost } -> "Hostname nicht gefunden. VPN verbunden?"
-        else -> "Kein Launcher erreichbar"
+        delivered.isNotEmpty() -> SendSummary.Delivered(delivered.map { it.name.ifBlank { it.host } })
+        results.values.any { it == SendOutcome.PortClosed } -> SendSummary.LauncherNotWaiting
+        results.values.any { it == SendOutcome.UnknownHost } -> SendSummary.HostNotFound
+        else -> SendSummary.NothingReachable
     }
 }

@@ -22,6 +22,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import de.yodoki.xlauthenticator.R
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import de.yodoki.xlauthenticator.BuildConfigInfo
@@ -42,6 +46,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val secretCopied = stringResource(R.string.secret_copied)
     var confirmClose by rememberSaveable { mutableStateOf(false) }
     var showSecret by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -53,75 +58,77 @@ fun SettingsScreen(
             .padding(horizontal = 20.dp, vertical = 8.dp),
     ) {
         Column(Modifier.widthIn(max = 640.dp)) {
-            SectionTitle("Verhalten")
+            SectionTitle(stringResource(R.string.settings_behavior))
             SwitchRow(
-                title = "Beim Öffnen automatisch senden",
-                subtitle = "Der aktuelle Code geht sofort an alle Ziele.",
+                title = stringResource(R.string.settings_auto_send),
+                subtitle = stringResource(R.string.settings_auto_send_sub),
                 checked = s.autoSend,
                 onChange = onAutoSend,
             )
             SwitchRow(
-                title = "Nach erfolgreichem Senden schließen",
-                subtitle = "Nur wenn mindestens ein Launcher den Empfang bestätigt hat.",
+                title = stringResource(R.string.settings_close),
+                subtitle = stringResource(R.string.settings_close_sub),
                 checked = s.closeAfterSend,
                 enabled = s.autoSend,
                 onChange = { if (it) confirmClose = true else onCloseAfterSend(false) },
             )
             Text(
-                "Tipp: Lange auf das App-Symbol drücken und „Einstellungen“ wählen öffnet die App ohne zu senden.",
+                stringResource(R.string.settings_shortcut_tip),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 4.dp),
             )
 
-            SectionTitle("Sicherheit")
+            SectionTitle(stringResource(R.string.settings_security))
             SwitchRow(
-                title = "App-Sperre",
-                subtitle = "Code erst nach Fingerabdruck oder Geräte-PIN zeigen und senden. " +
-                    "Das Widget öffnet dann die App zum Entsperren.",
+                title = stringResource(R.string.settings_lock),
+                subtitle = stringResource(R.string.settings_lock_sub),
                 checked = s.appLock,
                 onChange = onAppLock,
             )
 
-            SectionTitle("Uhrzeit")
+            SectionTitle(stringResource(R.string.settings_time))
             SwitchRow(
-                title = "Uhrzeit prüfen",
-                subtitle = "Vergleicht die Handy-Uhr mit einem Zeitserver (connectivitycheck.gstatic.com) " +
-                    "und gleicht Abweichungen ab 5 s aus.",
+                title = stringResource(R.string.settings_check_clock),
+                subtitle = stringResource(R.string.settings_check_clock_sub),
                 checked = s.checkClock,
                 onChange = onCheckClock,
             )
             if (s.checkClock) {
                 val status = when {
-                    s.clockCheckedAtMillis == 0L -> "Noch nicht geprüft"
-                    ClockCheck.isSignificant(s.clockOffsetMillis) -> formatOffset(s.clockOffsetMillis) + ", wird ausgeglichen"
-                    else -> "Uhrzeit stimmt (Abweichung unter 5 s)"
+                    s.clockCheckedAtMillis == 0L -> stringResource(R.string.settings_clock_not_checked)
+                    ClockCheck.isSignificant(s.clockOffsetMillis) ->
+                        stringResource(R.string.settings_clock_compensated, formatOffset(LocalResources.current, s.clockOffsetMillis))
+                    else -> stringResource(R.string.settings_clock_ok)
                 }
-                ClickRow("Jetzt prüfen", status, onRecheckClock)
+                ClickRow(stringResource(R.string.settings_check_now), status, onRecheckClock)
             }
 
-            SectionTitle("Ziele")
-            ClickRow("Ziel-PCs verwalten", "${s.targets.size} eingetragen", onManageTargets)
+            SectionTitle(stringResource(R.string.settings_targets))
+            ClickRow(
+                stringResource(R.string.settings_manage_targets),
+                pluralStringResource(R.plurals.targets_count, s.targets.size, s.targets.size),
+                onManageTargets,
+            )
 
-            SectionTitle("Konto")
+            SectionTitle(stringResource(R.string.settings_account))
             val account = state.account
             if (account != null) {
+                val unnamed = stringResource(R.string.settings_account_unnamed)
                 Text(
                     listOf(account.issuer, account.accountName).filter { it.isNotBlank() }.joinToString(" · ")
-                        .ifEmpty { "Konto ohne Namen" },
+                        .ifEmpty { unnamed },
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(vertical = 4.dp),
                 )
-                ClickRow("Secret anzeigen", "Zum Sichern oder Übertragen auf ein anderes Gerät") { showSecret = true }
-                ClickRow("Konto neu einrichten", "Neuen QR-Code scannen oder Secret eingeben", onReplaceAccount)
-                ClickRow("Konto entfernen", "Löscht das Secret von diesem Gerät") { confirmDelete = true }
+                ClickRow(stringResource(R.string.settings_show_secret), stringResource(R.string.settings_show_secret_sub)) { showSecret = true }
+                ClickRow(stringResource(R.string.settings_replace_account), stringResource(R.string.settings_replace_account_sub), onReplaceAccount)
+                ClickRow(stringResource(R.string.settings_remove_account), stringResource(R.string.settings_remove_account_sub)) { confirmDelete = true }
             }
 
-            SectionTitle("Über")
+            SectionTitle(stringResource(R.string.settings_about))
             Text(
-                "XL Authenticator ${BuildConfigInfo.versionName(context)}\n" +
-                    "Sendet den Code per HTTP an Port 4646 von XIVLauncher bzw. XIVLauncher.Core. " +
-                    "Am Launcher muss nichts verändert werden.",
+                stringResource(R.string.settings_about_text, BuildConfigInfo.versionName(context)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 4.dp),
@@ -132,21 +139,17 @@ fun SettingsScreen(
     if (confirmClose) {
         AlertDialog(
             onDismissRequest = { confirmClose = false },
-            title = { Text("Automatisch schließen?") },
+            title = { Text(stringResource(R.string.close_dialog_title)) },
             text = {
-                Text(
-                    "Die App schließt sich nach dem automatischen Senden, sobald ein Launcher den Code bestätigt hat. " +
-                        "Klappt das Senden nicht, bleibt sie offen.\n\n" +
-                        "In die Einstellungen kommst du dann über langes Drücken auf das App-Symbol → „Einstellungen“."
-                )
+                Text(stringResource(R.string.close_dialog_text))
             },
             confirmButton = {
                 TextButton(onClick = {
                     onCloseAfterSend(true)
                     confirmClose = false
-                }) { Text("Aktivieren") }
+                }) { Text(stringResource(R.string.action_enable)) }
             },
-            dismissButton = { TextButton(onClick = { confirmClose = false }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { confirmClose = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 
@@ -154,7 +157,7 @@ fun SettingsScreen(
         val secret = state.account.secret
         AlertDialog(
             onDismissRequest = { showSecret = false },
-            title = { Text("Secret") },
+            title = { Text(stringResource(R.string.secret_dialog_title)) },
             text = {
                 Column {
                     Text(
@@ -163,7 +166,7 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Text(
-                        "Wer dieses Secret kennt, kann deine Codes erzeugen. Bewahre es sicher auf.",
+                        stringResource(R.string.secret_dialog_warning),
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(top = 12.dp),
                     )
@@ -172,26 +175,26 @@ fun SettingsScreen(
             confirmButton = {
                 TextButton(onClick = {
                     copySensitive(context, "Secret", secret)
-                    onMessage("Secret kopiert")
+                    onMessage(secretCopied)
                     showSecret = false
-                }) { Text("Kopieren") }
+                }) { Text(stringResource(R.string.action_copy)) }
             },
-            dismissButton = { TextButton(onClick = { showSecret = false }) { Text("Schließen") } },
+            dismissButton = { TextButton(onClick = { showSecret = false }) { Text(stringResource(R.string.action_close)) } },
         )
     }
 
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Konto entfernen?") },
-            text = { Text("Das Secret wird von diesem Gerät gelöscht. Ohne Sicherung kannst du dann keine Codes mehr erzeugen.") },
+            title = { Text(stringResource(R.string.remove_dialog_title)) },
+            text = { Text(stringResource(R.string.remove_dialog_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     onDeleteAccount()
                     confirmDelete = false
-                }) { Text("Entfernen", color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(R.string.action_remove), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }

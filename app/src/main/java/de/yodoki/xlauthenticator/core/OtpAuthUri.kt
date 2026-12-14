@@ -9,7 +9,7 @@ data class AccountSetup(val secret: String, val accountName: String, val issuer:
 object OtpAuthUri {
     /**
      * Accepts either a full `otpauth://totp/Label?secret=...` URI or a bare Base32 secret.
-     * @throws IllegalArgumentException with a user-facing message on invalid input.
+     * @throws InputException on invalid input.
      */
     fun parse(input: String, fallbackName: String = ""): AccountSetup {
         val text = input.trim()
@@ -20,16 +20,16 @@ object OtpAuthUri {
         val uri = try {
             URI(text)
         } catch (e: Exception) {
-            throw IllegalArgumentException("QR-Code enthält keine gültige otpauth-Adresse")
+            throw InputException(InputError.InvalidUri)
         }
-        require(uri.host.equals("totp", ignoreCase = true)) { "Nur TOTP-Codes werden unterstützt" }
+        requireInput(uri.host.equals("totp", ignoreCase = true)) { InputError.NotTotp }
         val params = parseQuery(uri.rawQuery.orEmpty())
         val secret = params["secret"]?.takeIf { it.isNotBlank() }
-            ?: throw IllegalArgumentException("QR-Code enthält kein Secret")
+            ?: throw InputException(InputError.MissingSecret)
         Base32.decode(secret)
-        params["digits"]?.let { require(it == "6") { "Nur 6-stellige Codes werden unterstützt" } }
-        params["period"]?.let { require(it == "30") { "Nur 30-Sekunden-Codes werden unterstützt" } }
-        params["algorithm"]?.let { require(it.equals("SHA1", true)) { "Nur SHA1 wird unterstützt" } }
+        params["digits"]?.let { requireInput(it == "6") { InputError.UnsupportedDigits } }
+        params["period"]?.let { requireInput(it == "30") { InputError.UnsupportedPeriod } }
+        params["algorithm"]?.let { requireInput(it.equals("SHA1", true)) { InputError.UnsupportedAlgorithm } }
 
         val label = uri.path.orEmpty().removePrefix("/")
         val labelIssuer = label.substringBefore(':', "").trim()

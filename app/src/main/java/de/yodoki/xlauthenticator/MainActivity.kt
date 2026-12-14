@@ -15,7 +15,7 @@ import de.yodoki.xlauthenticator.ui.XlAuthTheme
 class MainActivity : FragmentActivity() {
     private val viewModel: MainViewModel by viewModels()
     private var promptShowing = false
-    /** After the user cancels a prompt, only the "Entsperren" button asks again (until the app was left). */
+    /** After the user cancels a prompt, only the "Unlock" button asks again (until the app was left). */
     private var autoPromptAllowed = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,13 +63,13 @@ class MainActivity : FragmentActivity() {
         if (!Unlock.isAvailable(this)) {
             // The screen lock was removed after enabling the app lock: nothing to check against.
             viewModel.onUnlocked()
-            viewModel.message("Keine Displaysperre eingerichtet, App-Sperre wird übersprungen")
+            viewModel.message(getString(R.string.lock_no_screen_lock_skip))
             return
         }
         promptShowing = true
         Unlock.prompt(
             this,
-            title = "XL Authenticator entsperren",
+            title = getString(R.string.lock_prompt_title),
             subtitle = null,
             onSuccess = {
                 promptShowing = false
@@ -85,14 +85,14 @@ class MainActivity : FragmentActivity() {
 
     private fun confirmLockChange(enable: Boolean) {
         if (!Unlock.isAvailable(this)) {
-            viewModel.message("Richte zuerst eine Displaysperre (Fingerabdruck oder PIN) in den Android-Einstellungen ein")
+            viewModel.message(getString(R.string.lock_no_screen_lock))
             return
         }
         promptShowing = true
         Unlock.prompt(
             this,
-            title = if (enable) "App-Sperre aktivieren" else "App-Sperre deaktivieren",
-            subtitle = "Bestätige mit Fingerabdruck oder Geräte-PIN",
+            title = getString(if (enable) R.string.lock_enable_title else R.string.lock_disable_title),
+            subtitle = getString(R.string.lock_confirm_subtitle),
             onSuccess = {
                 promptShowing = false
                 viewModel.setAppLock(enable)

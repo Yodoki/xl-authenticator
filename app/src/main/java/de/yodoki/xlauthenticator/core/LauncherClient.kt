@@ -28,6 +28,8 @@ sealed interface SendOutcome {
     data object Unreachable : SendOutcome
     /** Connected and sent, but the answer did not come from XIVLauncher. */
     data object NotXivLauncher : SendOutcome
+    /** Connected and sent, but the connection closed without any answer. */
+    data object NoResponse : SendOutcome
     data class Failed(val message: String) : SendOutcome
 
     val isSuccess: Boolean get() = this is Delivered
@@ -48,7 +50,7 @@ class LauncherClient(
     private val blockingScope = CoroutineScope(SupervisorJob() + ioDispatcher)
 
     suspend fun sendOtp(target: LauncherTarget, otp: String): SendOutcome {
-        require(otp.length == 6 && otp.all { it.isDigit() }) { "OTP muss 6 Ziffern haben" }
+        require(otp.length == 6 && otp.all { it.isDigit() }) { "OTP must be 6 digits" }
         return request(target, "/ffxivlauncher/$otp")
     }
 
@@ -128,7 +130,7 @@ class LauncherClient(
         private val versionRegex = Regex("\"version\"\\s*:\\s*\"([^\"]*)\"")
 
         internal fun parseResponse(response: String): SendOutcome = when {
-            response.isEmpty() -> SendOutcome.Failed("Keine Antwort")
+            response.isEmpty() -> SendOutcome.NoResponse
             response.contains("XIVLauncher") ->
                 SendOutcome.Delivered(versionRegex.find(response)?.groupValues?.get(1))
             else -> SendOutcome.NotXivLauncher

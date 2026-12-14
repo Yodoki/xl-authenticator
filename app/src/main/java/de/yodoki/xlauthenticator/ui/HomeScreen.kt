@@ -36,6 +36,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import de.yodoki.xlauthenticator.R
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -82,13 +85,15 @@ fun HomeScreen(
     val now = rememberNow(clock)
     val window = totp?.windowAt(now)
     val context = LocalContext.current
+    val noCode = stringResource(R.string.home_no_code)
+    val codeCopied = stringResource(R.string.code_copied)
 
     BoxWithConstraints(modifier) {
         val wide = maxWidth > 600.dp && maxWidth > maxHeight
         val codePane = @Composable { m: Modifier ->
             Column(m, horizontalAlignment = Alignment.CenterHorizontally) {
                 val name = state.account?.accountName.orEmpty()
-                val issuer = state.account?.issuer.orEmpty().ifEmpty { "Square Enix ID" }
+                val issuer = state.account?.issuer.orEmpty().ifEmpty { stringResource(R.string.home_default_issuer) }
                 Text(issuer, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (name.isNotEmpty()) Text(name, style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(16.dp))
@@ -103,7 +108,7 @@ fun HomeScreen(
                             .fillMaxWidth()
                             .clickable(enabled = window != null) {
                                 copySensitive(context, "OTP", window!!.code)
-                                onMessage("Code kopiert")
+                                onMessage(codeCopied)
                             }
                             .padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -114,7 +119,7 @@ fun HomeScreen(
                             fontWeight = FontWeight.Bold,
                             fontSize = 52.sp,
                             modifier = Modifier.semantics {
-                                contentDescription = window?.code?.toList()?.joinToString(" ") ?: "kein Code"
+                                contentDescription = window?.code?.toList()?.joinToString(" ") ?: noCode
                             },
                         )
                         Spacer(Modifier.height(12.dp))
@@ -125,7 +130,7 @@ fun HomeScreen(
                         Spacer(Modifier.height(8.dp))
                         val secs = window?.let { (it.remainingMillis + 999) / 1000 } ?: 0
                         Text(
-                            "Noch $secs s gültig · Tippen zum Kopieren",
+                            stringResource(R.string.home_valid_for, secs.toInt()),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -183,10 +188,10 @@ private fun SendButton(state: UiState, onSend: () -> Unit) {
         Spacer(Modifier.size(8.dp))
         Text(
             when {
-                state.waitingForFreshCode -> "Warte auf neuen Code …"
-                state.sending -> "Sende …"
-                state.settings.targets.size > 1 -> "An alle Launcher senden"
-                else -> "An Launcher senden"
+                state.waitingForFreshCode -> stringResource(R.string.send_waiting_fresh)
+                state.sending -> stringResource(R.string.send_sending)
+                state.settings.targets.size > 1 -> stringResource(R.string.send_to_all)
+                else -> stringResource(R.string.send_to_one)
             },
             style = MaterialTheme.typography.titleMedium,
         )
@@ -202,16 +207,16 @@ private fun TargetResults(state: UiState, onAddTarget: () -> Unit, modifier: Mod
             if (state.settings.firstDeliveryDone) {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
                     Column(Modifier.padding(16.dp)) {
-                        Text("Noch kein Ziel-PC eingetragen", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.home_no_target_title), style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "Trage die Adresse des PCs oder der VM ein, auf dem XIVLauncher läuft.",
+                            stringResource(R.string.home_no_target_text),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         Spacer(Modifier.height(8.dp))
                         OutlinedButton(onClick = onAddTarget) {
                             Icon(Icons.Default.Add, contentDescription = null)
                             Spacer(Modifier.size(8.dp))
-                            Text("Ziel hinzufügen")
+                            Text(stringResource(R.string.action_add_target))
                         }
                     }
                 }
@@ -238,29 +243,30 @@ private fun TargetResults(state: UiState, onAddTarget: () -> Unit, modifier: Mod
         val outcomes = state.sendStatus.values.filterIsInstance<TargetStatus.Done>().map { it.outcome }
         if (outcomes.isNotEmpty() && outcomes.none { it.isSuccess }) {
             Spacer(Modifier.height(4.dp))
-            Text("Nichts angekommen? Prüfe:", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.home_check_title), style = MaterialTheme.typography.labelLarge)
+            val res = LocalResources.current
             Hint(
                 buildList {
-                    add("In XIVLauncher ist „XL Authenticator app/OTP macro support“ aktiviert (Core: „Use XL Authenticator/macros“).")
-                    add("Das Fenster zur OTP-Eingabe ist gerade offen. Nur dann hört der Launcher auf Port 4646.")
+                    add(res.getString(R.string.hint_option_enabled))
+                    add(res.getString(R.string.hint_window_open))
                     when (state.networkAtSend) {
-                        NetworkKind.MobileOnly -> add("Du bist gerade nur im Mobilfunknetz. Verbinde dich mit dem WLAN oder schalte das VPN ein.")
-                        NetworkKind.None -> add("Das Handy hat gerade keine Netzwerkverbindung.")
+                        NetworkKind.MobileOnly -> add(res.getString(R.string.hint_mobile_only))
+                        NetworkKind.None -> add(res.getString(R.string.hint_no_network))
                         else -> Unit
                     }
                     if (outcomes.any { it == SendOutcome.UnknownHost }) {
-                        add("Bei Tailscale-Namen: Ist Tailscale auf dem Handy verbunden und MagicDNS aktiv?")
+                        add(res.getString(R.string.hint_tailscale))
                     }
                     if (outcomes.any { it == SendOutcome.Timeout || it == SendOutcome.Unreachable }) {
-                        add("Handy und PC sind im selben Netz, bzw. das VPN ist auf beiden verbunden.")
-                        add("Die Windows-Firewall erlaubt XIVLauncher im privaten Netz.")
+                        add(res.getString(R.string.hint_same_network))
+                        add(res.getString(R.string.hint_firewall))
                     }
                 }
             )
         }
         if (state.sendStatus.isEmpty()) {
             Text(
-                "Öffne in XIVLauncher das OTP-Fenster und tippe auf Senden.",
+                stringResource(R.string.home_open_window_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -284,13 +290,12 @@ private fun ClockWarning(state: UiState, onRecheck: () -> Unit) {
     ) {
         Column(Modifier.padding(16.dp)) {
             Text(
-                formatOffset(offset),
+                formatOffset(LocalResources.current, offset),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onErrorContainer,
             )
             Text(
-                "Square Enix lehnt Codes einer falsch gehenden Uhr ab. Die App gleicht das aus, " +
-                    "besser ist aber „Uhrzeit automatisch einstellen“ in den Android-Einstellungen.",
+                stringResource(R.string.clock_warning_text),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onErrorContainer,
             )
@@ -302,8 +307,8 @@ private fun ClockWarning(state: UiState, onRecheck: () -> Unit) {
                                 .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                         )
                     }
-                }) { Text("Uhrzeit-Einstellungen") }
-                OutlinedButton(onClick = onRecheck) { Text("Erneut prüfen") }
+                }) { Text(stringResource(R.string.clock_open_settings)) }
+                OutlinedButton(onClick = onRecheck) { Text(stringResource(R.string.clock_recheck)) }
             }
         }
     }
@@ -317,17 +322,16 @@ private fun FirstSteps(state: UiState, onAddTarget: () -> Unit) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Erste Schritte", style = MaterialTheme.typography.titleMedium)
-            Step(done = state.account != null, text = "Konto eingerichtet")
-            Step(done = hasTarget, text = "PC eintragen, auf dem XIVLauncher läuft")
+            Text(stringResource(R.string.first_steps_title), style = MaterialTheme.typography.titleMedium)
+            Step(done = state.account != null, text = stringResource(R.string.first_steps_account))
+            Step(done = hasTarget, text = stringResource(R.string.first_steps_target))
             Step(
                 done = false,
-                text = "In XIVLauncher „Enable XL Authenticator app/OTP macro support“ einschalten " +
-                    "(Core: „Use XL Authenticator/macros“)",
+                text = stringResource(R.string.first_steps_option),
             )
-            Step(done = false, text = "Beim Login das OTP-Fenster offen lassen und hier auf Senden tippen")
+            Step(done = false, text = stringResource(R.string.first_steps_send))
             if (!hasTarget) {
-                OutlinedButton(onClick = onAddTarget) { Text("PC eintragen") }
+                OutlinedButton(onClick = onAddTarget) { Text(stringResource(R.string.first_steps_add_pc)) }
             }
         }
     }

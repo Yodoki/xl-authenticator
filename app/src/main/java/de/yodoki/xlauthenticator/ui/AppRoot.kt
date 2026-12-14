@@ -30,6 +30,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import de.yodoki.xlauthenticator.R
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,7 +43,7 @@ import de.yodoki.xlauthenticator.core.LauncherTarget
 fun AppRoot(
     viewModel: MainViewModel,
     onCloseApp: () -> Unit,
-    /** manual = the user tapped "Entsperren"; automatic prompts stop after the user cancelled one. */
+    /** manual = the user tapped "Unlock"; automatic prompts stop after the user cancelled one. */
     onRequestUnlock: (manual: Boolean) -> Unit,
     onConfirmLockChange: (Boolean) -> Unit,
 ) {
@@ -84,24 +86,24 @@ fun AppRoot(
                 title = {
                     Text(
                         when (route) {
-                            Route.Home -> "XL Authenticator"
-                            Route.Targets -> "Ziel-PCs"
-                            Route.Settings -> "Einstellungen"
-                            Route.Setup -> "Einrichtung"
+                            Route.Home -> stringResource(R.string.title_home)
+                            Route.Targets -> stringResource(R.string.title_targets)
+                            Route.Settings -> stringResource(R.string.title_settings)
+                            Route.Setup -> stringResource(R.string.title_setup)
                         }
                     )
                 },
                 navigationIcon = {
                     if (canGoBack) {
                         IconButton(onClick = { viewModel.navigate(Route.Home) }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                         }
                     }
                 },
                 actions = {
                     if (route == Route.Home && !state.locked) {
                         IconButton(onClick = { viewModel.navigate(Route.Settings) }) {
-                            Icon(Icons.Default.Settings, contentDescription = "Einstellungen")
+                            Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.title_settings))
                         }
                     }
                 },
@@ -112,7 +114,7 @@ fun AppRoot(
                 ExtendedFloatingActionButton(
                     onClick = { editing = NewTarget },
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                    text = { Text("Ziel hinzufügen") },
+                    text = { Text(stringResource(R.string.action_add_target)) },
                 )
             }
         },
@@ -190,18 +192,18 @@ private fun LockedScreen(onUnlock: () -> Unit, modifier: Modifier = Modifier) {
             tint = androidx.compose.material3.MaterialTheme.colorScheme.primary,
         )
         Text(
-            "Gesperrt",
+            stringResource(R.string.lock_title),
             style = androidx.compose.material3.MaterialTheme.typography.headlineSmall,
             modifier = Modifier.padding(top = 16.dp),
         )
         Text(
-            "Entsperre mit Fingerabdruck oder Geräte-PIN, um den Code zu sehen und zu senden.",
+            stringResource(R.string.lock_text),
             style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
         )
         androidx.compose.material3.Button(onClick = onUnlock, modifier = Modifier.padding(top = 8.dp)) {
-            Text("Entsperren")
+            Text(stringResource(R.string.lock_unlock))
         }
     }
 }

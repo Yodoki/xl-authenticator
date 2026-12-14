@@ -48,11 +48,15 @@ class FreshCodeSenderTest {
         val a = LauncherTarget(name = "PC", host = "1.2.3.4")
         val b = LauncherTarget(name = "", host = "deck")
         assertEquals(
-            "Zugestellt: PC",
+            SendSummary.Delivered(listOf("PC")),
             summarize(listOf(a, b), mapOf(a.id to SendOutcome.Delivered(null), b.id to SendOutcome.Timeout)),
         )
         assertEquals(
-            "Launcher wartet nicht. OTP-Fenster offen?",
+            SendSummary.Delivered(listOf("deck")),
+            summarize(listOf(a, b), mapOf(a.id to SendOutcome.PortClosed, b.id to SendOutcome.Delivered("x"))),
+        )
+        assertEquals(
+            SendSummary.LauncherNotWaiting,
             summarize(listOf(a, b), mapOf(a.id to SendOutcome.PortClosed, b.id to SendOutcome.Timeout)),
         )
     }

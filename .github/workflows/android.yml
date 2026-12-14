@@ -5,6 +5,8 @@ on:
     branches: [master, "claude/**"]
   pull_request:
   workflow_dispatch:
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -26,7 +28,7 @@ jobs:
       - name: Unit tests
         run: ./gradlew --no-configuration-cache testDebugUnitTest
 
-      - name: Decode signing key
+      - name: Decode private signing key (optional)
         id: signing
         env:
           KEYSTORE_BASE64: ${{ secrets.XLA_KEYSTORE_BASE64 }}
@@ -34,8 +36,11 @@ jobs:
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
             echo "file=$RUNNER_TEMP/release.jks" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "release" ]; then
+            echo "::error::Published releases must be signed with the private key. Set the XLA_* secrets."
+            exit 1
           else
-            echo "::notice::No XLA_KEYSTORE_BASE64 secret set, skipping the release APK (Android refuses unsigned APKs). Use the debug APK."
+            echo "::notice::No XLA_KEYSTORE_BASE64 secret set, the release APK is signed with the public repo key."
           fi
 
       - name: Build APKs
@@ -46,13 +51,8 @@ jobs:
           XLA_KEY_ALIAS: ${{ secrets.XLA_KEY_ALIAS }}
           XLA_KEY_PASSWORD: ${{ secrets.XLA_KEY_PASSWORD }}
         run: |
-          # An unsigned release APK cannot be installed, so only build it when a key is available.
-          if [ -z "$XLA_KEYSTORE_FILE" ]; then
-            unset XLA_KEYSTORE_FILE
-            ./gradlew assembleDebug lintDebug
-          else
-            ./gradlew assembleDebug assembleRelease lintDebug
-          fi
+          if [ -z "$XLA_KEYSTORE_FILE" ]; then unset XLA_KEYSTORE_FILE; fi
+          ./gradlew assembleDebug assembleRelease lintDebug
 
       - uses: actions/upload-artifact@v5
         with:
@@ -70,3 +70,26 @@ jobs:
             app/build/reports/
             app/build/test-results/
           if-no-files-found: ignore
+
+  # Attaches the APKs to a GitHub release when one is published.
+  publish:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: xl-authenticator-apk
+          path: apk
+
+      - name: Upload APKs to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          cp "$(find apk -name '*release*.apk' | head -1)" "xl-authenticator-$TAG.apk"
+          cp "$(find apk -name '*debug*.apk' | head -1)" "xl-authenticator-$TAG-debug.apk"
+          gh release upload "$TAG" "xl-authenticator-$TAG.apk" "xl-authenticator-$TAG-debug.apk" \
+            --repo "$GITHUB_REPOSITORY" --clobber

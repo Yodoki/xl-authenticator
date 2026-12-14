@@ -1,81 +1,97 @@
-# XL Authenticator (Kotlin-Neubau)
+# XL Authenticator (Kotlin rewrite)
 
-Android-App, die den Einmalcode (TOTP) für dein Square-Enix-Konto erzeugt und ihn per Knopfdruck an
-[XIVLauncher](https://github.com/goatcorp/FFXIVQuickLauncher) bzw.
-[XIVLauncher.Core](https://github.com/goatcorp/XIVLauncher.Core) schickt. Native Neuentwicklung in
-Kotlin mit Jetpack Compose und Material 3; die ursprüngliche Flutter-App von goaaats liegt in der Git-Historie.
+Android app that generates the one-time code (TOTP) for your Square Enix account and sends it to
+[XIVLauncher](https://github.com/goatcorp/FFXIVQuickLauncher) or
+[XIVLauncher.Core](https://github.com/goatcorp/XIVLauncher.Core) with one tap. A native rewrite in
+Kotlin with Jetpack Compose and Material 3; goaaats' original Flutter app is in the Git history.
 
-Am Launcher wird nichts verändert: Die App nutzt das vorhandene Protokoll
-`GET http://<host>:4646/ffxivlauncher/<6-stelliger Code>`.
+Nothing is changed in the launcher: the app uses the existing protocol
+`GET http://<host>:4646/ffxivlauncher/<6-digit code>`.
 
-## Funktionen
+The app is available in English, German and Spanish and follows the system language. On Android 13+
+you can also pick its language per app in the system settings.
 
-- Widget für den Startbildschirm: ein Tipp sendet den Code an alle Ziele, ohne die App zu öffnen.
-- Optionale App-Sperre per Fingerabdruck oder Geräte-PIN.
-- Uhrzeit-Prüfung gegen einen Zeitserver: Warnung und Ausgleich ab 5 s Abweichung.
+## Download
 
-- TOTP nach RFC 6238 (SHA1, 6 Stellen, 30 s), immer direkt aus der Systemzeit berechnet. Läuft der Code
-  in weniger als 2 s ab, wartet die App auf den nächsten, damit kein abgelaufener Code beim Launcher ankommt.
-- Secret per QR-Code (Google Code Scanner, keine Kamera-Berechtigung nötig) oder von Hand (Base32 oder
-  `otpauth://`-Link).
-- Secret mit AES-256-GCM verschlüsselt, Schlüssel im Android Keystore. Kein Backup, keine Gerätemigration.
-- Beliebig viele Ziele (IPv4, IPv6, Hostname, Tailscale-/VPN-Adresse, optional eigener Port).
-  Gesendet wird an alle gleichzeitig, mit ca. 3 s Timeout und einer ehrlichen Rückmeldung pro Ziel:
-  zugestellt, Launcher wartet gerade nicht, keine Antwort, Hostname unbekannt …
-- Verbindungstest pro Ziel, ohne einen Code zu senden.
-- Automatisch senden beim Öffnen; optional danach schließen, aber nur wenn ein Launcher den Empfang bestätigt hat.
-  Langes Drücken aufs App-Symbol → „Einstellungen“ öffnet die App ohne zu senden.
-- Tippen auf den Code kopiert ihn (als sensibel markiert). Hell/Dunkel, Dynamic Color, Querformat.
+Get the APK from the [latest release](../../releases/latest):
 
-## In XIVLauncher einrichten
+- `xl-authenticator-<version>.apk` – the regular app (`de.yodoki.xlauthenticator`).
+- `xl-authenticator-<version>-debug.apk` – debug build (`de.yodoki.xlauthenticator.debug`), for testing.
 
-1. In den Launcher-Einstellungen „Enable XL Authenticator app/OTP macro support“ aktivieren
-   (XIVLauncher.Core: „Use XL Authenticator/macros“).
-2. Windows fragt beim ersten Mal nach der Firewall: Zugriff im privaten Netzwerk erlauben.
-3. Der Launcher lauscht nur, solange das OTP-Fenster offen ist. Dann in der App auf „Senden“ tippen.
+Both can be installed side by side. Newer builds of the same kind install over older ones.
 
-### Später: cloud.deck / entfernte VM
+## Features
 
-Auf der VM XIVLauncher.Core nutzen und Handy und VM in ein privates VPN bringen (z. B. Tailscale).
-In der App als Ziel die VPN-Adresse (`100.x.y.z`) oder den MagicDNS-Namen eintragen. Port 4646 bitte nicht
-öffentlich ins Internet freigeben: Das Protokoll ist unverschlüsselt und ohne Anmeldung.
+- Home-screen widget: one tap sends the code to all targets without opening the app.
+- Optional app lock with fingerprint or device PIN.
+- Clock check against a time server: warns about and compensates deviations of 5 s or more.
+- TOTP per RFC 6238 (SHA1, 6 digits, 30 s), always derived directly from the system clock. If the code
+  expires within 2 s, the app waits for the next one so no stale code reaches the launcher.
+- Set up by QR code (Google code scanner, no camera permission needed) or by hand (Base32 or an
+  `otpauth://` link).
+- The secret is encrypted with AES-256-GCM, with the key in the Android Keystore. No backup, no device transfer.
+- Any number of targets (IPv4, IPv6, host name, Tailscale/VPN address, optional custom port), sorted
+  as you like. The code goes to all of them at once, with a ~3 s timeout and an honest result per
+  target: delivered, launcher not waiting, no answer, unknown host, …
+- Connection test per target that does not send a code.
+- Send automatically on open; optionally close afterwards, but only once a launcher confirmed receipt.
+  Long-press the app icon → "Settings" to open the app without sending.
+- Tap the code to copy it (marked as sensitive). Light/dark theme, dynamic color, landscape layout.
 
-## Umstieg von der alten App
+## Setting up XIVLauncher
 
-Die neue App hat eine eigene App-ID (`de.yodoki.xlauthenticator`) und kann neben der alten installiert sein.
-Sie kann die Daten der alten App nicht lesen. Secret in der alten App sichern (Einstellungen → „Registered“
-kopiert es) und in der neuen App unter „Oder von Hand“ einfügen.
+1. In the launcher settings, enable "Enable XL Authenticator app/OTP macro support"
+   (XIVLauncher.Core: "Use XL Authenticator/macros").
+2. Windows asks about the firewall the first time: allow access on private networks.
+3. The launcher only listens while the OTP window is open. Tap "Send" in the app then.
 
-## Bauen
+### Later: cloud.deck / remote VM
 
-Voraussetzungen: JDK 17+, Android SDK (compileSdk 37.2).
+Use XIVLauncher.Core on the VM and put phone and VM into a private VPN (e.g. Tailscale). Add the VPN
+address (`100.x.y.z`) or the MagicDNS name as a target. Please do not expose port 4646 to the
+internet: the protocol is unencrypted and unauthenticated.
+
+## Switching from the old app
+
+The new app has its own application ID and can be installed next to the old one. It cannot read the old
+app's data. Back up the secret in the old app (Settings → "Registered" copies it) and paste it into the
+new app under "Or by hand".
+
+## Building
+
+Requirements: JDK 17+, Android SDK (compileSdk 37.2).
 
 ```
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
-Die GitHub Action `.github/workflows/android.yml` baut bei jedem Push Debug- und Release-APK und lädt sie als
-Artefakt `xl-authenticator-apk` hoch. Für eine signierte Release-APK (damit Updates sich drüber installieren
-lassen) diese Repository-Secrets anlegen:
+The GitHub Action `.github/workflows/android.yml` runs tests and lint and builds the debug and release
+APKs on every push (artifact `xl-authenticator-apk`). When a GitHub release is published, it attaches
+both APKs to that release.
 
-| Secret | Inhalt |
+### Signing
+
+Without further setup, both builds are signed with the key in `keystore/debug.keystore`. That key is
+public on purpose: it protects nothing, it only keeps the signature stable so new builds install over
+old ones. To sign release builds with a private key instead, add these repository secrets:
+
+| Secret | Content |
 |---|---|
-| `XLA_KEYSTORE_BASE64` | Keystore-Datei, Base64-kodiert (`base64 -w0 release.jks`) |
-| `XLA_KEYSTORE_PASSWORD` | Passwort des Keystores |
-| `XLA_KEY_ALIAS` | Alias des Schlüssels |
-| `XLA_KEY_PASSWORD` | Passwort des Schlüssels |
+| `XLA_KEYSTORE_BASE64` | The keystore file, Base64-encoded (`base64 -w0 release.jks`) |
+| `XLA_KEYSTORE_PASSWORD` | Keystore password |
+| `XLA_KEY_ALIAS` | Key alias |
+| `XLA_KEY_PASSWORD` | Key password |
 
-Ohne diese Secrets wird keine Release-APK gebaut, denn Android installiert keine unsignierten APKs
-("App wurde nicht installiert"). Installiere dann die Debug-APK (`app-debug.apk`, App-ID mit Suffix `.debug`).
-Sie wird mit dem festen Schlüssel `keystore/debug.keystore` aus dem Repo signiert, damit sich neue Builds über
-alte installieren lassen. Dieser Schlüssel ist öffentlich und schützt nichts; er sorgt nur für gleichbleibende
-Signaturen.
+Switching keys means uninstalling the app once (and setting up the secret again).
+
+Published GitHub releases are always signed with the private key: the workflow refuses to attach APKs
+to a release when the secrets are missing. The `-debug` APK always uses the public repo key.
 
 ## Stack
 
-Gradle 9.9 · Android Gradle Plugin 9.5 (eingebautes Kotlin) · Kotlin 2.4 · Java 17 ·
+Gradle 9.9 · Android Gradle Plugin 9.5 (built-in Kotlin) · Kotlin 2.4 · Java 17 ·
 compileSdk 37.2 · targetSdk 36 · minSdk 26 · Compose BOM 2026.12 · Material 3.
 
-## Lizenz
+## License
 
-GPL-3.0, wie das ursprüngliche Projekt (siehe `LICENSE.md`).
+GPL-3.0, like the original project (see `LICENSE.md`).
