@@ -18,6 +18,7 @@ class XlAuthApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        CrashLog.install(this)
         publishShortcuts()
     }
 

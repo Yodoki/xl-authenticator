@@ -13,7 +13,12 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import de.yodoki.xlauthenticator.ui.AppRoot
+import de.yodoki.xlauthenticator.ui.CrashReportDialog
 import de.yodoki.xlauthenticator.ui.MainViewModel
 import de.yodoki.xlauthenticator.ui.Route
 import de.yodoki.xlauthenticator.ui.XlAuthTheme
@@ -39,6 +44,13 @@ class MainActivity : FragmentActivity() {
                     onConfirmLockChange = ::confirmLockChange,
                     onConfirmIdentity = ::confirmIdentity,
                 )
+                var crash by remember { mutableStateOf(CrashLog.read(this)) }
+                crash?.let { report ->
+                    CrashReportDialog(report) {
+                        CrashLog.clear(this)
+                        crash = null
+                    }
+                }
             }
         }
     }
