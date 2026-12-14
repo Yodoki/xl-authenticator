@@ -46,6 +46,7 @@ fun AppRoot(
     /** manual = the user tapped "Unlock"; automatic prompts stop after the user cancelled one. */
     onRequestUnlock: (manual: Boolean) -> Unit,
     onConfirmLockChange: (Boolean) -> Unit,
+    onConfirmIdentity: (onConfirmed: () -> Unit) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val requestedRoute by viewModel.route.collectAsStateWithLifecycle()
@@ -167,6 +168,7 @@ fun AppRoot(
                 onReplaceAccount = { viewModel.navigate(Route.Setup) },
                 onDeleteAccount = viewModel::deleteAccount,
                 onMessage = viewModel::message,
+                onConfirmIdentity = onConfirmIdentity,
                 modifier = contentModifier,
             )
             Route.Setup -> SetupScreen(

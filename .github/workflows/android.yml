@@ -89,7 +89,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
         run: |
+          # Only the release APK: debug builds are debuggable and signed with the public repo key,
+          # so anyone could build an "update" for them. They stay available as CI artifacts.
           cp "$(find apk -name '*release*.apk' | head -1)" "xl-authenticator-$TAG.apk"
-          cp "$(find apk -name '*debug*.apk' | head -1)" "xl-authenticator-$TAG-debug.apk"
-          gh release upload "$TAG" "xl-authenticator-$TAG.apk" "xl-authenticator-$TAG-debug.apk" \
+          gh release upload "$TAG" "xl-authenticator-$TAG.apk" \
             --repo "$GITHUB_REPOSITORY" --clobber
