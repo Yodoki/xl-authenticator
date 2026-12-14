@@ -80,6 +80,7 @@
     <string name="home_no_code">kein Code</string>
     <string name="home_valid_for">Noch %1$d s gültig · Tippen zum Kopieren</string>
     <string name="send_waiting_fresh">Warte auf neuen Code …</string>
+    <string name="send_waiting_launcher">Warte auf den Launcher … (Tippen bricht ab)</string>
     <string name="send_sending">Sende …</string>
     <string name="send_to_all">An alle Launcher senden</string>
     <string name="send_to_one">An Launcher senden</string>

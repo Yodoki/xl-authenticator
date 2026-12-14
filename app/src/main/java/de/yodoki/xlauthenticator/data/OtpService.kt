@@ -37,9 +37,11 @@ class OtpService(
         totp: Totp,
         targets: List<LauncherTarget>,
         onWaiting: (Boolean) -> Unit = {},
+        patienceMillis: Long = 0L,
+        onWaitingForLauncher: (Boolean) -> Unit = {},
     ): Map<String, SendOutcome> {
         val current = settings.settings.first()
-        val results = sender.send(totp, targets, correctedClock(current), onWaiting)
+        val results = sender.send(totp, targets, correctedClock(current), onWaiting, patienceMillis, onWaitingForLauncher)
         if (!current.firstDeliveryDone && results.values.any { it.isSuccess }) settings.markFirstDelivery()
         return results
     }

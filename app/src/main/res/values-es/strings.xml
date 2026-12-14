@@ -80,6 +80,7 @@
     <string name="home_no_code">sin código</string>
     <string name="home_valid_for">Válido %1$d s · toca para copiar</string>
     <string name="send_waiting_fresh">Esperando un código nuevo…</string>
+    <string name="send_waiting_launcher">Esperando al launcher… (toca para cancelar)</string>
     <string name="send_sending">Enviando…</string>
     <string name="send_to_all">Enviar a todos los launchers</string>
     <string name="send_to_one">Enviar al launcher</string>

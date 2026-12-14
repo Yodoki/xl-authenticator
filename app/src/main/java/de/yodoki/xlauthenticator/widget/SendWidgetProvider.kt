@@ -67,7 +67,14 @@ class SendWidgetProvider : AppWidgetProvider() {
             return
         }
         renderAll(context, context.getString(R.string.widget_sending))
-        val results = app.otpService.send(Totp.fromBase32(account.secret), settings.targets)
+        var shownWaiting = false
+        // A widget broadcast may only run ~10 s, so it waits less for the launcher than the app does.
+        val results = app.otpService.send(Totp.fromBase32(account.secret), settings.targets, patienceMillis = WIDGET_PATIENCE_MILLIS) { waiting ->
+            if (waiting && !shownWaiting) {
+                shownWaiting = true
+                scope.launch { renderAll(context, context.getString(R.string.send_waiting_launcher)) }
+            }
+        }
         val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date())
         renderAll(context, "$time · ${summaryText(context, summarize(settings.targets, results))}")
     }
@@ -80,6 +87,7 @@ class SendWidgetProvider : AppWidgetProvider() {
 
     companion object {
         private const val ACTION_SEND = "de.yodoki.xlauthenticator.widget.SEND"
+        private const val WIDGET_PATIENCE_MILLIS = 4_000L
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
         private fun app(context: Context) = context.applicationContext as XlAuthApplication

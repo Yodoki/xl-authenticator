@@ -177,7 +177,7 @@ private fun SendButton(state: UiState, onSend: () -> Unit) {
     val hasTargets = state.settings.targets.isNotEmpty()
     Button(
         onClick = onSend,
-        enabled = hasTargets && !state.sending,
+        enabled = hasTargets && (!state.sending || state.waitingForLauncher),
         modifier = Modifier
             .fillMaxWidth()
             .widthIn(max = 480.dp)
@@ -189,6 +189,7 @@ private fun SendButton(state: UiState, onSend: () -> Unit) {
         Text(
             when {
                 state.waitingForFreshCode -> stringResource(R.string.send_waiting_fresh)
+                state.waitingForLauncher -> stringResource(R.string.send_waiting_launcher)
                 state.sending -> stringResource(R.string.send_sending)
                 state.settings.targets.size > 1 -> stringResource(R.string.send_to_all)
                 else -> stringResource(R.string.send_to_one)
