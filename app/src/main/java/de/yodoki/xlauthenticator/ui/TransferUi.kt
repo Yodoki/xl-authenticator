@@ -180,3 +180,31 @@ private fun PasswordField(state: TextFieldState, label: String, supporting: Stri
 /** File name suggested when saving a backup, e.g. `xl-authenticator-backup-2026-12-14.json`. */
 fun backupFileName(): String =
     "xl-authenticator-backup-" + java.time.LocalDate.now().toString() + ".json"
+
+/** Shows the report of the last crash so the user can copy it and send it to the developer. */
+@Composable
+fun CrashReportDialog(report: String, onDismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.crash_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.crash_text), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    report,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Crash report", report))
+                onDismiss()
+            }) { Text(stringResource(R.string.crash_copy)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
+    )
+}

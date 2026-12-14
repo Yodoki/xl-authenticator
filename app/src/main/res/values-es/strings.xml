@@ -208,4 +208,7 @@
         <item quantity="many">Cuenta y %d destinos transferidos</item>
         <item quantity="other">Cuenta y %d destinos transferidos</item>
     </plurals>
+    <string name="crash_title">La app se cerró inesperadamente la última vez</string>
+    <string name="crash_text">Copia este informe y envíalo al desarrollador. No contiene el secreto, solo dónde ocurrió el error.</string>
+    <string name="crash_copy">Copiar informe</string>
 </resources>

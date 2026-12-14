@@ -206,4 +206,7 @@
         <item quantity="one">Konto und %d Ziel übernommen</item>
         <item quantity="other">Konto und %d Ziele übernommen</item>
     </plurals>
+    <string name="crash_title">Die App ist zuletzt abgestürzt</string>
+    <string name="crash_text">Bitte kopiere diesen Bericht und schick ihn an den Entwickler. Er enthält kein Secret, nur die Stelle, an der der Fehler passiert ist.</string>
+    <string name="crash_copy">Bericht kopieren</string>
 </resources>
