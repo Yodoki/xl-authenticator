@@ -21,6 +21,7 @@ import de.yodoki.xlauthenticator.data.AppSettings
 import de.yodoki.xlauthenticator.data.NetworkKind
 import de.yodoki.xlauthenticator.data.SecretStore
 import de.yodoki.xlauthenticator.widget.SendWidgetProvider
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -50,6 +51,8 @@ data class UiState(
     val sending: Boolean = false,
     /** Set while waiting a moment for a fresh code because the current one is about to expire. */
     val waitingForFreshCode: Boolean = false,
+    /** Set while retrying because no launcher is listening yet; tapping Send again cancels. */
+    val waitingForLauncher: Boolean = false,
     val sendStatus: Map<String, TargetStatus> = emptyMap(),
     val probeStatus: Map<String, TargetStatus> = emptyMap(),
     /** App lock is on and the user has not unlocked in this session yet. */
@@ -206,6 +209,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun send(auto: Boolean = false) {
         val generator = totp ?: return
         val targets = _state.value.settings.targets
+        if (sendJob?.isActive == true && _state.value.waitingForLauncher) {
+            sendJob?.cancel()
+            return
+        }
         if (targets.isEmpty() || sendJob?.isActive == true || _state.value.locked) return
         sendJob = viewModelScope.launch {
             _state.update { s ->
@@ -215,8 +222,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     networkAtSend = otpService.networkKind(),
                 )
             }
-            val results = otpService.send(generator, targets) { waiting ->
-                _state.update { it.copy(waitingForFreshCode = waiting) }
+            val results = try {
+                otpService.send(
+                    generator,
+                    targets,
+                    onWaiting = { waiting -> _state.update { it.copy(waitingForFreshCode = waiting) } },
+                    patienceMillis = LAUNCHER_PATIENCE_MILLIS,
+                    onWaitingForLauncher = { waiting -> _state.update { it.copy(waitingForLauncher = waiting) } },
+                )
+            } catch (e: CancellationException) {
+                _state.update {
+                    it.copy(sending = false, waitingForFreshCode = false, waitingForLauncher = false, sendStatus = emptyMap())
+                }
+                throw e
             }
             val now = System.currentTimeMillis()
             _state.update { s ->
@@ -448,6 +466,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private companion object {
         const val CLOSE_DELAY_MILLIS = 1_200L
+
+        /** How long a send keeps trying while XIVLauncher opens its port after showing the OTP dialog. */
+        const val LAUNCHER_PATIENCE_MILLIS = 20_000L
         const val EXTERNAL_MAX_MILLIS = 3 * 60 * 1000L
         const val MAX_BACKUP_BYTES = 256 * 1024
     }

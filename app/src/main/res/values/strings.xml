@@ -83,6 +83,7 @@
     <string name="home_no_code">no code</string>
     <string name="home_valid_for">Valid for %1$d s · tap to copy</string>
     <string name="send_waiting_fresh">Waiting for a new code…</string>
+    <string name="send_waiting_launcher">Waiting for the launcher… (tap to cancel)</string>
     <string name="send_sending">Sending…</string>
     <string name="send_to_all">Send to all launchers</string>
     <string name="send_to_one">Send to launcher</string>

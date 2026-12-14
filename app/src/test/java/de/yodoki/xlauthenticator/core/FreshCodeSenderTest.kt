@@ -44,6 +44,50 @@ class FreshCodeSenderTest {
     }
 
     @Test
+    fun keepsTryingUntilTheLauncherStartsListening() = runBlocking {
+        // Reserve a free port, close it, and only start listening there a moment later,
+        // like XIVLauncher does after showing its OTP dialog.
+        val port = ServerSocket(0, 5, InetAddress.getLoopbackAddress()).use { it.localPort }
+        val target = LauncherTarget(name = "pc", host = "127.0.0.1", port = port)
+        val paths = mutableListOf<String>()
+        var server: ServerSocket? = null
+        thread(isDaemon = true) {
+            Thread.sleep(1_000)
+            server = ServerSocket(port, 5, InetAddress.getLoopbackAddress()).also { s ->
+                runCatching {
+                    while (true) s.accept().use { c ->
+                        val buf = ByteArray(1024)
+                        val n = c.getInputStream().read(buf)
+                        synchronized(paths) { paths += String(buf, 0, n) }
+                        c.getOutputStream().write("HTTP/1.0 200 OK\n\n{\"app\":\"XIVLauncher\"}".toByteArray())
+                    }
+                }
+            }
+        }
+        try {
+            var waitedForLauncher = false
+            val results = FreshCodeSender(LauncherClient(), retryDelayMillis = 100).send(
+                totp, listOf(target), { 1_111_111_100_000L },
+                patienceMillis = 5_000,
+                onWaitingForLauncher = { if (it) waitedForLauncher = true },
+            )
+            assertTrue(waitedForLauncher)
+            assertTrue(results.getValue(target.id).isSuccess)
+            assertEquals(1, paths.size)
+        } finally {
+            server?.close()
+        }
+    }
+
+    @Test
+    fun withoutPatienceAClosedPortFailsAtOnce() = runBlocking {
+        val port = ServerSocket(0, 5, InetAddress.getLoopbackAddress()).use { it.localPort }
+        val target = LauncherTarget(name = "pc", host = "127.0.0.1", port = port)
+        val results = FreshCodeSender(LauncherClient()).send(totp, listOf(target), { 1_111_111_100_000L })
+        assertEquals(SendOutcome.PortClosed, results.getValue(target.id))
+    }
+
+    @Test
     fun summaryNamesDeliveredTargets() {
         val a = LauncherTarget(name = "PC", host = "1.2.3.4")
         val b = LauncherTarget(name = "", host = "deck")
