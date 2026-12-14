@@ -6,6 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 
 class FreshCodeSenderTest {
@@ -36,7 +37,7 @@ class FreshCodeSenderTest {
             val base = 1_111_111_109_000L
             val clock = { base + (System.currentTimeMillis() - now) }
             var waited = false
-            val results = FreshCodeSender(LauncherClient()).send(totp, listOf(target), clock) { if (it) waited = true }
+            val results = FreshCodeSender(LauncherClient()).send(totp, listOf(target), clock, onWaiting = { if (it) waited = true })
             assertTrue(waited)
             assertTrue(results.getValue(target.id).isSuccess)
             assertEquals("/ffxivlauncher/" + totp.codeAt(1_111_111_110_000L), paths.single())
@@ -50,10 +51,12 @@ class FreshCodeSenderTest {
         val port = ServerSocket(0, 5, InetAddress.getLoopbackAddress()).use { it.localPort }
         val target = LauncherTarget(name = "pc", host = "127.0.0.1", port = port)
         val paths = mutableListOf<String>()
-        var server: ServerSocket? = null
+        val server = AtomicReference<ServerSocket?>(null)
         thread(isDaemon = true) {
             Thread.sleep(1_000)
-            server = ServerSocket(port, 5, InetAddress.getLoopbackAddress()).also { s ->
+            val s = ServerSocket(port, 5, InetAddress.getLoopbackAddress())
+            server.set(s)
+            run {
                 runCatching {
                     while (true) s.accept().use { c ->
                         val buf = ByteArray(1024)
@@ -75,7 +78,7 @@ class FreshCodeSenderTest {
             assertTrue(results.getValue(target.id).isSuccess)
             assertEquals(1, paths.size)
         } finally {
-            server?.close()
+            server.get()?.close()
         }
     }
 
