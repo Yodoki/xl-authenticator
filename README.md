@@ -13,12 +13,11 @@ you can also pick its language per app in the system settings.
 
 ## Download
 
-Get the APK from the [latest release](../../releases/latest):
+Get `xl-authenticator-<version>.apk` from the [latest release](../../releases/latest)
+(package `de.yodoki.xlauthenticator`). Newer releases install over older ones.
 
-- `xl-authenticator-<version>.apk` – the regular app (`de.yodoki.xlauthenticator`).
-- `xl-authenticator-<version>-debug.apk` – debug build (`de.yodoki.xlauthenticator.debug`), for testing.
-
-Both can be installed side by side. Newer builds of the same kind install over older ones.
+Debug builds (`de.yodoki.xlauthenticator.debug`) are only available as CI artifacts, for testing. They
+are debuggable and signed with the public repo key, so do not keep a real secret in them.
 
 ## Features
 
@@ -85,7 +84,8 @@ old ones. To sign release builds with a private key instead, add these repositor
 Switching keys means uninstalling the app once (and setting up the secret again).
 
 Published GitHub releases are always signed with the private key: the workflow refuses to attach APKs
-to a release when the secrets are missing. The `-debug` APK always uses the public repo key.
+to a release when the secrets are missing. Debug APKs always use the public repo key and are not attached
+to releases.
 
 ## Stack
 

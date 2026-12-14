@@ -28,6 +28,8 @@ import androidx.compose.ui.res.stringResource
 import de.yodoki.xlauthenticator.R
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import de.yodoki.xlauthenticator.BuildConfigInfo
 import de.yodoki.xlauthenticator.core.ClockCheck
 
@@ -43,6 +45,8 @@ fun SettingsScreen(
     onReplaceAccount: () -> Unit,
     onDeleteAccount: () -> Unit,
     onMessage: (String) -> Unit,
+    /** Asks for the device unlock (if one is set up), then runs the callback. */
+    onConfirmIdentity: (onConfirmed: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -121,7 +125,9 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(vertical = 4.dp),
                 )
-                ClickRow(stringResource(R.string.settings_show_secret), stringResource(R.string.settings_show_secret_sub)) { showSecret = true }
+                ClickRow(stringResource(R.string.settings_show_secret), stringResource(R.string.settings_show_secret_sub)) {
+                    onConfirmIdentity { showSecret = true }
+                }
                 ClickRow(stringResource(R.string.settings_replace_account), stringResource(R.string.settings_replace_account_sub), onReplaceAccount)
                 ClickRow(stringResource(R.string.settings_remove_account), stringResource(R.string.settings_remove_account_sub)) { confirmDelete = true }
             }
@@ -157,6 +163,8 @@ fun SettingsScreen(
         val secret = state.account.secret
         AlertDialog(
             onDismissRequest = { showSecret = false },
+            // Keeps the secret out of screenshots, screen recordings and the recents preview.
+            properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
             title = { Text(stringResource(R.string.secret_dialog_title)) },
             text = {
                 Column {

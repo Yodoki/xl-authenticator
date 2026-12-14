@@ -1,11 +1,18 @@
 package de.yodoki.xlauthenticator
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import de.yodoki.xlauthenticator.ui.AppRoot
 import de.yodoki.xlauthenticator.ui.MainViewModel
 import de.yodoki.xlauthenticator.ui.Route
@@ -22,6 +29,7 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) handleIntent(intent, fresh = true)
+        hideFromRecentsWhileLocked()
         setContent {
             XlAuthTheme {
                 AppRoot(
@@ -29,6 +37,7 @@ class MainActivity : FragmentActivity() {
                     onCloseApp = { finishAndRemoveTask() },
                     onRequestUnlock = ::requestUnlock,
                     onConfirmLockChange = ::confirmLockChange,
+                    onConfirmIdentity = ::confirmIdentity,
                 )
             }
         }
@@ -78,6 +87,43 @@ class MainActivity : FragmentActivity() {
             onFailure = { error ->
                 promptShowing = false
                 autoPromptAllowed = false
+                error?.let(viewModel::message)
+            },
+        )
+    }
+
+    /** With the app lock on, the recents screen shows no snapshot of the app (Android 13+). */
+    private fun hideFromRecentsWhileLocked() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.CREATED) {
+                viewModel.state.map { it.settings.appLock }.distinctUntilChanged().collect { locked ->
+                    setRecentsScreenshotEnabled(!locked)
+                }
+            }
+        }
+    }
+
+    /**
+     * Asks for fingerprint or device PIN before showing sensitive data such as the secret,
+     * even when the app lock is off. Without a screen lock there is nothing to check against.
+     */
+    private fun confirmIdentity(onConfirmed: () -> Unit) {
+        if (!Unlock.isAvailable(this)) {
+            onConfirmed()
+            return
+        }
+        promptShowing = true
+        Unlock.prompt(
+            this,
+            title = getString(R.string.secret_dialog_title),
+            subtitle = getString(R.string.lock_confirm_subtitle),
+            onSuccess = {
+                promptShowing = false
+                onConfirmed()
+            },
+            onFailure = { error ->
+                promptShowing = false
                 error?.let(viewModel::message)
             },
         )
